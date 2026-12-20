@@ -84,7 +84,7 @@ export default function Settings() {
 
 // Rules for a strong admin password; also used by the tests.
 export function passwordProblem(pw) {
-  if (pw.length < 12) return 'Use at least 12 characters.';
+  if (pw.length < 6) return 'Use at least 6 characters.';
   if (!/[a-z]/.test(pw) || !/[A-Z]/.test(pw)) return 'Use both lower-case and capital letters.';
   if (!/[0-9]/.test(pw)) return 'Add at least one number.';
   if (!/[^A-Za-z0-9]/.test(pw)) return 'Add at least one symbol, like ! @ # or -.';
@@ -117,7 +117,7 @@ function PasswordForm({ say }) {
   return (
     <section className="card" style={{ padding: 24 }}>
       <h2 style={{ marginTop: 0, fontSize: 20 }}>Change admin password</h2>
-      <p className="muted" style={{ marginTop: 0, fontSize: 14 }}>At least 12 characters with capital and small letters, a number and a symbol. Anyone with this password can run the auction.</p>
+      <p className="muted" style={{ marginTop: 0, fontSize: 14 }}>Use capital and small letters, a number and a symbol (at least 6 characters). Anyone with this password can run the auction.</p>
       <form onSubmit={submit} style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-end' }}>
         <label className="field">Current password<input id="pw-current" className="input" type="password" autoComplete="current-password" value={f.current} onChange={set('current')} required /></label>
         <label className="field">New password<input id="pw-new" className="input" type="password" autoComplete="new-password" value={f.next} onChange={set('next')} required /></label>
