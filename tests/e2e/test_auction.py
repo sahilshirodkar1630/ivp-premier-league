@@ -1,0 +1,389 @@
+"""End-to-end test of the IVP auction website in a real Chrome browser.
+
+Runs against the demo build (VITE_DEMO=1), which uses an in-browser stand-in for Supabase.
+Two tabs share the data: an admin tab (signed in) and a viewer tab (not signed in),
+so live updates between screens are tested too.
+
+Usage: python3 tests/e2e/test_auction.py [base_url]
+"""
+import json, os, re, sys, tempfile, traceback
+from playwright.sync_api import sync_playwright, expect
+
+BASE = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:4173'
+HERE = os.path.dirname(os.path.abspath(__file__))
+CSV = os.path.join(HERE, 'registrations.csv')
+TEAMS = ['Magenta Marvels', 'White Warriors', 'Golden Reincarnations', 'Bleed Blue', 'Orange Titans', 'Black Caps', 'Purple Rockstars', 'Red Devils']
+results, errors = [], []
+
+
+def case(cid, title):
+    def wrap(fn):
+        def run(*a):
+            try:
+                fn(*a); results.append((cid, title, 'PASS', ''))
+            except Exception as e:  # keep going so one failure does not hide others
+                results.append((cid, title, 'FAIL', (str(e).splitlines() or [''])[0][:160]))
+                traceback.print_exc()
+        return run
+    return wrap
+
+
+def row(page, name):
+    return page.locator('tr').filter(has=page.get_by_text(name, exact=True))
+
+
+def db(page):
+    return page.evaluate("() => JSON.parse(localStorage.getItem('ivp-demo-db'))")
+
+
+def team_btn(page, name):
+    return page.get_by_role('button', name=re.compile('^' + re.escape(name)))
+
+
+def current(page):
+    d = db(page); s = d['settings'][0]
+    p = next((x for x in d['players'] if x['id'] == s['current_player_id']), None)
+    return d, s, p
+
+
+def wait_state(page, fn, msg, timeout=5000):
+    page.wait_for_function("() => true")
+    for _ in range(timeout // 100):
+        if fn(db(page)):
+            return
+        page.wait_for_timeout(100)
+    raise AssertionError(msg)
+
+
+def bring_up(page, round_label):
+    page.get_by_role('button', name=round_label, exact=True).click()
+    page.get_by_role('button', name=re.compile('^Bring up next player')).click()
+    wait_state(page, lambda d: d['settings'][0]['current_player_id'], 'no player came up')
+    return current(page)[2]
+
+
+def bid(page, team):
+    before = db(page)['settings'][0]['current_bid']
+    team_btn(page, team).click()
+    wait_state(page, lambda d: d['settings'][0]['current_bid'] != before, f'{team} bid did not register')
+
+
+def sell(page):
+    page.get_by_role('button', name=re.compile('^SOLD')).click()
+    wait_state(page, lambda d: not d['settings'][0]['current_player_id'], 'sell did not finish')
+
+
+def main():
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        ctx = browser.new_context(accept_downloads=True, viewport={'width': 1600, 'height': 1000}); ctx.set_default_timeout(7000)
+        admin, viewer = ctx.new_page(), ctx.new_page()
+        for name, pg in (('admin', admin), ('viewer', viewer)):
+            pg.on('console', lambda m, n=name: m.type == 'error' and errors.append(f'{n}: {m.text}'))
+            pg.on('pageerror', lambda e, n=name: errors.append(f'{n}: {e}'))
+            pg.on('response', lambda r, n=name: r.status >= 400 and errors.append(f'{n}: HTTP {r.status} {r.url}'))
+            pg.on('dialog', lambda dlg: dlg.accept('CLEAR') if dlg.type == 'prompt' else dlg.accept())
+        admin.goto(BASE + '/'); admin.evaluate('localStorage.clear(); sessionStorage.clear()')
+        viewer.goto(BASE + '/')
+
+        @case('TC01', 'Live page loads with 8 team cards and no player')
+        def _():
+            viewer.reload(); expect(viewer.get_by_text('Next player coming up')).to_be_visible()
+            for t in TEAMS: expect(viewer.locator('footer').get_by_text(t)).to_be_visible()
+        _()
+
+        @case('TC02', 'Admin pages redirect to sign-in when signed out')
+        def _():
+            viewer.goto(BASE + '/admin/settings'); expect(viewer).to_have_url(re.compile('/admin/login$'))
+        _()
+
+        @case('TC03', 'Wrong password is rejected with a message')
+        def _():
+            admin.goto(BASE + '/admin/login'); admin.fill('#pw', 'wrong'); admin.get_by_role('button', name='Sign in').click()
+            expect(admin.get_by_text('That password did not work')).to_be_visible()
+        _()
+
+        @case('TC04', 'Correct password opens auction control')
+        def _():
+            admin.fill('#pw', 'demo1234'); admin.get_by_role('button', name='Sign in').click()
+            expect(admin.get_by_text('No player on the block')).to_be_visible()
+        _()
+
+        @case('TC05', 'Viewer cannot write data without signing in')
+        def _():
+            d0 = len(db(viewer)['players'])
+            viewer.goto(BASE + '/admin'); expect(viewer).to_have_url(re.compile('/admin/login$'))
+            assert len(db(viewer)['players']) == d0
+        _()
+
+        @case('TC06', 'CSV import: preview filters to Mumbai + available, imports 25 of 28')
+        def _():
+            admin.goto(BASE + '/admin/players')
+            admin.set_input_files('input[type=file][accept*="csv"]', CSV)
+            expect(admin.get_by_text('Import 25 players?')).to_be_visible()
+            expect(admin.get_by_text('(25 of 28)')).to_be_visible()
+            admin.get_by_role('button', name='Import', exact=True).click()
+            wait_state(admin, lambda d: len(d['players']) == 25, 'expected 25 players')
+            names = {p['name'] for p in db(admin)['players']}
+            assert 'Remote Woman' not in names and 'Busy Man One' not in names, 'ineligible players imported'
+            lots = sorted(p['lot'] for p in db(admin)['players']); assert lots == list(range(1, 26)), 'lots not 1..25'
+        _()
+
+        @case('TC07', 'Phone numbers: visible to admin, hidden from public pages')
+        def _():
+            expect(admin.get_by_text('9000000001')).to_be_visible()
+            viewer.goto(BASE + '/players'); expect(viewer.get_by_text('Woman A')).to_be_visible()
+            assert '9000000001' not in viewer.content() and 'test1@ivp.in' not in viewer.content()
+        _()
+
+        @case('TC08', 'Edit player: CricHeroes link and stats show on profile')
+        def _():
+            row(admin, 'Man A').get_by_role('button', name='Edit').click()
+            admin.get_by_label('Profile link').fill('https://cricheroes.com/player-profile/123/man-a')
+            admin.get_by_label('Runs').fill('214'); admin.get_by_label('Strike rate').fill('142.6'); admin.get_by_label('Wickets').fill('6')
+            admin.get_by_role('button', name='Save player').click(); expect(admin.get_by_text('Player saved')).to_be_visible()
+            pid = next(p['id'] for p in db(admin)['players'] if p['name'] == 'Man A')
+            viewer.goto(f'{BASE}/players/{pid}')
+            expect(viewer.get_by_text('214', exact=True)).to_be_visible(); expect(viewer.get_by_text('142.6')).to_be_visible()
+            expect(viewer.get_by_role('link', name=re.compile('View on CricHeroes'))).to_have_attribute('href', re.compile('cricheroes.com'))
+        _()
+
+        @case('TC09', 'Set a captain for each of the 8 teams')
+        def _():
+            admin.goto(BASE + '/admin/settings')
+            for i, t in enumerate(TEAMS):
+                admin.get_by_label(f'Captain for {t}').select_option(label=f'Captain {["One","Two","Three","Four","Five","Six","Seven","Eight"][i]}')
+                wait_state(admin, lambda d, t=t: next(x for x in d['teams'] if x['name'] == t)['captain_id'], f'captain not set for {t}')
+            caps = [p for p in db(admin)['players'] if p['status'] == 'captain']; assert len(caps) == 8, f'{len(caps)} captains'
+            viewer.goto(BASE + '/teams'); expect(viewer.get_by_text('Captain Captain One')).to_be_visible()
+        _()
+
+        @case('TC10', "Women's round brings up only women; live screen updates in the other tab")
+        def _():
+            admin.goto(BASE + '/admin'); viewer.goto(BASE + '/')
+            p = bring_up(admin, 'Women'); assert p['gender'] == 'Female', 'not a woman'
+            expect(viewer.get_by_role('heading', name=p['name'])).to_be_visible(timeout=5000)
+        _()
+
+        @case('TC11', 'First bid is the ₹10 base price; next step ₹20; leading team shown live')
+        def _():
+            bid(admin, 'Magenta Marvels'); _, s, _p = current(admin)
+            assert s['current_bid'] == 10, s['current_bid']
+            expect(viewer.get_by_text('holds the bid')).to_be_visible()
+            expect(admin.get_by_text('Tap a team to raise the bid to ₹20')).to_be_visible()
+        _()
+
+        @case('TC12', 'Leading team cannot outbid itself')
+        def _():
+            expect(team_btn(admin, 'Magenta Marvels')).to_be_disabled()
+        _()
+
+        @case('TC13', 'Sell: player joins team, purse drops, backup saved')
+        def _():
+            sell(admin); d = db(admin)
+            sold = [p for p in d['players'] if p['status'] == 'sold']; assert len(sold) == 1 and sold[0]['price'] == 10
+            assert d['backups'], 'no backup after sale'
+            expect(viewer.get_by_text('sold to Magenta Marvels')).to_be_visible()
+        _()
+
+        @case('TC14', "Women's rule: a team with a woman may buy a second only while enough women remain")
+        def _():
+            bring_up(admin, 'Women'); bid(admin, 'Magenta Marvels'); sell(admin)  # 2nd woman, allowed (7 left, 7 teams without)
+            p = bring_up(admin, 'Women')                                           # 3rd: 6 left < 7 teams without
+            btn = team_btn(admin, 'Magenta Marvels'); expect(btn).to_be_disabled(); expect(btn).to_contain_text('women rule')
+            for t in TEAMS[1:]:
+                if not current(admin)[2]: bring_up(admin, 'Women')
+                bid(admin, t); sell(admin)
+            d = db(admin)
+            for t in TEAMS:
+                tid = next(x['id'] for x in d['teams'] if x['name'] == t)
+                assert any(p['team_id'] == tid and p['gender'] == 'Female' for p in d['players']), f'{t} has no woman'
+            assert not [p for p in d['players'] if p['gender'] == 'Female' and p['status'] == 'pool'], 'women left in pool'
+        _()
+
+        @case('TC15', 'Main round: keyboard bids (1–8), steps +10/+20, jump bid limited to valid steps')
+        def _():
+            p = bring_up(admin, 'Main'); admin.locator('body').click(position={'x': 5, 'y': 400})
+            admin.keyboard.press('4'); wait_state(admin, lambda d: d['settings'][0]['current_bid'] == 10, 'key 4 failed')
+            admin.keyboard.press('5'); wait_state(admin, lambda d: d['settings'][0]['current_bid'] == 20, 'key 5 failed')
+            admin.get_by_label('Team for jump bid').select_option(label='Golden Reincarnations')
+            opts = admin.get_by_label('Amount for jump bid').locator('option').all_inner_texts()
+            assert '₹100' in opts and '₹120' in opts and '₹105' not in opts and '₹10' not in opts, opts[:8]
+            admin.get_by_label('Amount for jump bid').select_option(label='₹100'); admin.get_by_role('button', name='Set bid').click()
+            wait_state(admin, lambda d: d['settings'][0]['current_bid'] == 100, 'jump bid failed')
+            expect(admin.get_by_text('Tap a team to raise the bid to ₹120')).to_be_visible()
+        _()
+
+        @case('TC16', 'Undo restores a sale, then removes the last bid')
+        def _():
+            name = current(admin)[2]['name']
+            admin.keyboard.press('s'); wait_state(admin, lambda d: not d['settings'][0]['current_player_id'], 'S key sale failed')
+            admin.keyboard.press('z'); wait_state(admin, lambda d: d['settings'][0]['current_bid'] == 100 and d['settings'][0]['current_player_id'], 'undo sale failed')
+            assert current(admin)[2]['name'] == name and current(admin)[2]['status'] == 'live'
+            admin.keyboard.press('z'); wait_state(admin, lambda d: d['settings'][0]['current_bid'] == 20, 'undo bid failed')
+            assert not [b for b in db(admin)['bids'] if b['amount'] == 100], 'bid 100 still stored'
+            sell(admin)
+        _()
+
+        @case('TC17', 'Unsold player moves to the second round and can be brought back')
+        def _():
+            p = bring_up(admin, 'Main'); admin.keyboard.press('u')
+            wait_state(admin, lambda d: any(x['id'] == p['id'] and x['status'] == 'unsold' for x in d['players']), 'not unsold')
+            viewer.goto(BASE + '/players'); expect(row(viewer, p['name'])).to_contain_text('Second round')
+            q = bring_up(admin, 'Second'); assert q['id'] == p['id'], 'second round picked wrong player'
+            bid(admin, 'Red Devils'); sell(admin)
+        _()
+
+        @case('TC18', 'Maximum bid: teams over their limit are blocked (purse ₹100 test)')
+        def _():
+            admin.goto(BASE + '/admin/settings'); admin.get_by_label('Purse per team (₹)').fill('100'); admin.get_by_role('button', name='Save rules').click()
+            wait_state(admin, lambda d: d['settings'][0]['purse'] == 100, 'purse not saved')
+            admin.goto(BASE + '/admin'); bring_up(admin, 'Main')
+            maxes = admin.evaluate("""() => { const d = JSON.parse(localStorage.getItem('ivp-demo-db')); return d.teams.map(t => { const m = d.players.filter(p => p.team_id === t.id && (p.status === 'sold' || p.status === 'captain')); const spent = m.reduce((s,p)=> s + (p.status==='sold'?p.price:0),0); return [t.name, 100 - spent - 10*Math.max(0, 8 - m.length - 1)]; }); }""")
+            richest = max(maxes, key=lambda x: x[1]); assert richest[1] > 0, maxes
+            admin.get_by_label('Team for jump bid').select_option(label=richest[0])
+            opts = admin.get_by_label('Amount for jump bid').locator('option').all_inner_texts()
+            top = opts[-1]; assert int(top.replace('₹', '')) <= richest[1], (top, richest)
+            admin.get_by_label('Amount for jump bid').select_option(label=top); admin.get_by_role('button', name='Set bid').click()
+            wait_state(admin, lambda d: d['settings'][0]['leading_team_id'], 'no lead')
+            others = [t for t, m in maxes if t != richest[0]]
+            expect(team_btn(admin, others[0])).to_contain_text('over max'); expect(team_btn(admin, others[0])).to_be_disabled()
+            admin.keyboard.press('u'); wait_state(admin, lambda d: not d['settings'][0]['current_player_id'], 'unsold failed')
+            admin.goto(BASE + '/admin/settings'); admin.get_by_label('Purse per team (₹)').fill('500'); admin.get_by_role('button', name='Save rules').click()
+            wait_state(admin, lambda d: d['settings'][0]['purse'] == 500, 'purse not restored')
+        _()
+
+        @case('TC19', 'Squad full: a team at squad size cannot bid (squad size 3 test)')
+        def _():
+            admin.get_by_label('Squad size (with captain)').fill('3'); admin.get_by_role('button', name='Save rules').click()
+            wait_state(admin, lambda d: d['settings'][0]['squad_size'] == 3, 'squad not saved')
+            admin.goto(BASE + '/admin'); bring_up(admin, 'Main')
+            expect(team_btn(admin, 'Magenta Marvels')).to_contain_text('squad full'); expect(team_btn(admin, 'Magenta Marvels')).to_be_disabled()
+            viewer.goto(BASE + '/'); expect(viewer.locator('footer')).to_contain_text('squad full')
+            admin.keyboard.press('z'); wait_state(admin, lambda d: not d['settings'][0]['current_player_id'], 'undo bring-up failed')
+            admin.goto(BASE + '/admin/settings'); admin.get_by_label('Squad size (with captain)').fill('8'); admin.get_by_role('button', name='Save rules').click()
+            wait_state(admin, lambda d: d['settings'][0]['squad_size'] == 8, 'squad not restored')
+        _()
+
+        @case('TC20', 'Teams page: stats tiles, colours and squads are correct')
+        def _():
+            viewer.goto(BASE + '/teams'); d = db(viewer)
+            sold = [p for p in d['players'] if p['status'] == 'sold']
+            top_m = max((p for p in sold if p['gender'] == 'Male'), key=lambda p: p['price'])
+            expect(viewer.get_by_text(f"{top_m['name']} ·")).to_be_visible()
+            expect(viewer.get_by_text('Highest buy · women')).to_be_visible()
+            expect(viewer.locator('section', has_text='Magenta Marvels').first).to_have_css('background-color', 'rgb(194, 24, 91)')
+        _()
+
+        @case('TC21', 'Players page: sold rows get team badge; profile shows Sold to card')
+        def _():
+            viewer.goto(BASE + '/players'); d = db(viewer)
+            p = next(x for x in d['players'] if x['status'] == 'sold' and x['gender'] == 'Male')
+            t = next(x for x in d['teams'] if x['id'] == p['team_id'])
+            row_ = row(viewer, p['name']); expect(row_).to_contain_text(t['name'])
+            row_.get_by_role('link').click(); expect(viewer.get_by_text('SOLD TO')).to_be_visible(); expect(viewer.get_by_text(t['name']).first).to_be_visible()
+        _()
+
+        @case('TC22', 'Unknown player link shows "Player not found"')
+        def _():
+            viewer.goto(BASE + '/players/does-not-exist'); expect(viewer.get_by_text('Player not found')).to_be_visible()
+        _()
+
+        @case('TC23', 'Black/light theme toggle switches and is remembered after reload')
+        def _():
+            viewer.goto(BASE + '/teams'); viewer.get_by_role('button', name='Switch light or black theme').click()
+            expect(viewer.locator('html')).to_have_attribute('data-theme', 'dark'); viewer.reload()
+            expect(viewer.locator('html')).to_have_attribute('data-theme', 'dark')
+            viewer.get_by_role('button', name='Switch light or black theme').click(); expect(viewer.locator('html')).to_have_attribute('data-theme', 'light')
+        _()
+
+        backup_path = os.path.join(tempfile.gettempdir(), 'ivp-e2e-backup.json')
+
+        @case('TC24', 'Download backup contains all players, teams and bids')
+        def _():
+            admin.goto(BASE + '/admin/settings')
+            with admin.expect_download() as dl: admin.get_by_role('button', name='Download backup').click()
+            dl.value.save_as(backup_path); data = json.load(open(backup_path))
+            assert data['app'] == 'ivp-premier-league' and len(data['players']) == 25 and len(data['teams']) == 8 and data['bids'], 'backup incomplete'
+            assert any(c.get('phone') for c in data['contacts']), 'contacts missing from backup'
+        _()
+
+        @case('TC25', 'Reset auction: sales cleared, captains and players kept')
+        def _():
+            admin.get_by_role('button', name='Reset auction').click()
+            wait_state(admin, lambda d: not [p for p in d['players'] if p['status'] in ('sold', 'unsold')], 'still sold players')
+            d = db(admin); assert len([p for p in d['players'] if p['status'] == 'captain']) == 8 and len(d['players']) == 25 and not d['bids']
+        _()
+
+        @case('TC26', 'Clear all data needs typing CLEAR, then empties players')
+        def _():
+            admin.get_by_role('button', name='Clear all data').click()
+            wait_state(admin, lambda d: len(d['players']) == 0, 'players not cleared')
+            assert db(admin)['backups'], 'no backup kept'
+        _()
+
+        @case('TC27', 'Restore from the downloaded backup brings everything back')
+        def _():
+            admin.set_input_files('input[type=file][accept*="json"]', backup_path)
+            wait_state(admin, lambda d: len(d['players']) == 25 and [p for p in d['players'] if p['status'] == 'sold'], 'restore incomplete', 8000)
+            d = db(admin); data = json.load(open(backup_path))
+            assert len([p for p in d['players'] if p['status'] == 'sold']) == len([p for p in data['players'] if p['status'] == 'sold'])
+            assert len(d['player_contacts']) == len(data['contacts'])
+            viewer.goto(BASE + '/teams'); expect(viewer.get_by_text('Captain Captain One')).to_be_visible()
+        _()
+
+        @case('TC28', 'Online backups list shows saved backups and downloads one')
+        def _():
+            admin.reload(); expect(admin.get_by_text('Before restore')).to_be_visible()
+            with admin.expect_download() as dl: admin.locator('tr', has_text='Before restore').get_by_role('button', name='Download').click()
+            assert dl.value.suggested_filename.endswith('.json')
+        _()
+
+        @case('TC29', 'Phone-size screens: public pages render without errors')
+        def _():
+            m = ctx.new_page(); m.set_viewport_size({'width': 390, 'height': 844})
+            m.on('pageerror', lambda e: errors.append(f'mobile: {e}'))
+            for path in ['/', '/teams', '/players']:
+                m.goto(BASE + path); m.wait_for_timeout(400)
+            expect(m.get_by_role('heading', name='Players')).to_be_visible(); m.close()
+        _()
+
+        @case('TC29b', 'Refreshing an admin page stays on that page (regression)')
+        def _():
+            admin.goto(BASE + '/admin/players'); admin.reload(); admin.wait_for_timeout(500)
+            expect(admin).to_have_url(re.compile('/admin/players$')); expect(admin.get_by_text('Import CSV')).to_be_visible()
+        _()
+
+        @case('TC29c', 'Photo upload shows on the public profile')
+        def _():
+            png = os.path.join(tempfile.gettempdir(), 'ivp-photo.png')
+            import base64; open(png, 'wb').write(base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='))
+            row(admin, 'Woman A').get_by_role('button', name='Edit').click()
+            admin.set_input_files('input[type=file][accept="image/*"]', png); admin.wait_for_timeout(500)
+            admin.get_by_role('button', name='Save player').click(); expect(admin.get_by_text('Player saved')).to_be_visible()
+            p = next(x for x in db(admin)['players'] if x['name'] == 'Woman A'); assert p['photo_url'], 'no photo url saved'
+            viewer.goto(f"{BASE}/players/{p['id']}"); expect(viewer.locator('img[src^="data:image"]').first).to_be_visible()
+        _()
+
+        @case('TC30', 'Sign out returns to the public site and locks admin pages')
+        def _():
+            admin.goto(BASE + '/admin/settings'); admin.get_by_role('button', name='Sign out').click()
+            admin.wait_for_url(re.compile(r'/$')); admin.goto(BASE + '/admin'); expect(admin).to_have_url(re.compile('/admin/login$'))
+        _()
+
+        @case('TC31', 'No browser errors on any page during the whole run')
+        def _():
+            assert not errors, '; '.join(errors[:3])
+        _()
+
+        browser.close()
+
+    w = max(len(t) for _, t, _, _ in results)
+    print('\n' + '\n'.join(f'{c}  {s}  {t.ljust(w)}  {m}' for c, t, s, m in results))
+    failed = [r for r in results if r[2] == 'FAIL']
+    print(f'\n{len(results) - len(failed)} passed, {len(failed)} failed')
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == '__main__':
+    main()

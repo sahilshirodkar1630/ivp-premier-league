@@ -1,0 +1,105 @@
+import { useEffect, useState, createContext, useContext, useCallback } from 'react';
+import { Link, NavLink } from 'react-router-dom';
+import { useData } from '../lib/store.jsx';
+import { LEVELS } from '../lib/rules.js';
+
+// ---------- Theme ----------
+const ThemeCtx = createContext({ theme: 'light', toggle: () => {} });
+export function ThemeProvider({ children }) {
+  const [theme, setTheme] = useState(() => { try { return localStorage.getItem('ivp-theme') || 'light'; } catch { return 'light'; } });
+  useEffect(() => { document.documentElement.dataset.theme = theme; try { localStorage.setItem('ivp-theme', theme); } catch { /* storage unavailable */ } }, [theme]);
+  const toggle = useCallback(() => setTheme((t) => (t === 'light' ? 'dark' : 'light')), []);
+  return <ThemeCtx.Provider value={{ theme, toggle }}>{children}</ThemeCtx.Provider>;
+}
+export const useTheme = () => useContext(ThemeCtx);
+
+export function Logo({ height = 36 }) {
+  const { theme } = useTheme();
+  return <img src={theme === 'dark' ? '/ivp-white.png' : '/ivp-dark.png'} alt="IVP" style={{ height, width: 'auto', display: 'block' }} />;
+}
+
+export function ThemeButton() {
+  const { theme, toggle } = useTheme();
+  return <button type="button" className="btn" style={{ height: 36 }} onClick={toggle} aria-label="Switch light or black theme">{theme === 'dark' ? 'Light' : 'Black'}</button>;
+}
+
+// ---------- Header ----------
+export function Header({ admin = false }) {
+  const { isAdmin } = useData();
+  const links = admin
+    ? [['/admin', 'Auction control'], ['/admin/players', 'Players'], ['/admin/settings', 'Teams & settings']]
+    : [['/', 'Live'], ['/teams', 'Teams'], ['/players', 'Players']];
+  return (
+    <header style={{ background: 'var(--card)', borderBottom: '1px solid var(--border)' }}>
+      <div style={{ maxWidth: 1376, margin: '0 auto', padding: '12px 32px', display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'center', justifyContent: 'space-between' }}>
+        <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: 14, color: 'inherit', textDecoration: 'none' }}>
+          <Logo />
+          <div>
+            <div style={{ fontSize: 18, fontWeight: 700 }}>Indus Premier League {admin && <span className="mono" style={{ marginLeft: 6, padding: '3px 8px', borderRadius: 6, background: 'var(--ink)', color: 'var(--bg)', fontSize: 11, verticalAlign: 'middle' }}>ADMIN</span>}</div>
+            <div className="lbl">Mumbai 2027 · Player auction</div>
+          </div>
+        </Link>
+        <nav className="seg" aria-label="Main">
+          {links.map(([to, label]) => (
+            <NavLink key={to} to={to} end className={({ isActive }) => (isActive ? 'on' : '')}>
+              {to === '/' && <span className="dot" style={{ background: 'var(--live)', width: 7, height: 7 }} />}{label}
+            </NavLink>
+          ))}
+        </nav>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <ThemeButton />
+          {admin ? <Link className="btn" style={{ height: 36 }} to="/">View site</Link>
+            : <Link className="btn" style={{ height: 36 }} to={isAdmin ? '/admin' : '/admin/login'}>{isAdmin ? 'Admin' : 'Admin sign in'}</Link>}
+        </div>
+      </div>
+    </header>
+  );
+}
+
+// ---------- Bits ----------
+export function LevelBars({ level }) {
+  const n = LEVELS.indexOf(level) + 1;
+  return <span className="bars" aria-hidden="true">{[1, 2, 3, 4].map((i) => <i key={i} className={i <= n ? 'on' : ''} />)}</span>;
+}
+
+export function Photo({ url, label = 'Player photo', style }) {
+  return <div className="photo" style={style}>{url ? <img src={url} alt="" /> : <span style={{ fontSize: 13 }}>{label}</span>}</div>;
+}
+
+export function Initials({ name }) {
+  const ini = (name || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+  return <span aria-hidden="true" style={{ width: 36, height: 36, borderRadius: '50%', background: 'var(--slot)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 600, color: 'var(--muted)', flex: 'none' }}>{ini}</span>;
+}
+
+export function teamText(team) { return team?.tone === 'd' ? '#16130C' : '#FFFFFF'; }
+export function teamSoft(team) { return team?.tone === 'd' ? 'rgba(22,19,12,0.72)' : 'rgba(255,255,255,0.8)'; }
+export function teamFaint(team) { return team?.tone === 'd' ? 'rgba(22,19,12,0.2)' : 'rgba(255,255,255,0.28)'; }
+export function teamBorder(team, theme) {
+  if (team?.color?.toUpperCase() === '#F7F7F5') return '1px solid #D6D4CE';
+  if (team?.color?.toUpperCase() === '#0A0A0A' && theme === 'dark') return '1px solid #3A3A3A';
+  return '1px solid transparent';
+}
+export function stripes(team) {
+  const s = team?.tone === 'd' ? 'rgba(22,19,12,0.12)' : 'rgba(255,255,255,0.16)';
+  return `repeating-linear-gradient(135deg, ${s} 0 8px, transparent 8px 16px), ${team.color}`;
+}
+
+export function useToast() {
+  const [t, setT] = useState(null);
+  useEffect(() => { if (!t) return undefined; const id = setTimeout(() => setT(null), 3500); return () => clearTimeout(id); }, [t]);
+  const el = t ? <div role="status" className={'toast' + (t.err ? ' err' : '')}>{t.msg}</div> : null;
+  return [el, (msg, err = false) => setT({ msg, err })];
+}
+
+export function SetupNotice() {
+  return (
+    <div className="wrap"><div className="card" style={{ padding: 28, maxWidth: 680 }}>
+      <h1 style={{ marginTop: 0 }}>Almost there</h1>
+      <p className="muted">The site is running but not connected to its database yet. In Vercel, add the environment variables <code>VITE_SUPABASE_URL</code>, <code>VITE_SUPABASE_ANON_KEY</code> and <code>VITE_ADMIN_EMAIL</code>, then redeploy. The README has step-by-step instructions.</p>
+    </div></div>
+  );
+}
+
+export function Loading({ error }) {
+  return <div className="wrap"><p className="muted">{error ? 'Could not load data: ' + error : 'Loading…'}</p></div>;
+}
