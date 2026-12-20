@@ -3,7 +3,7 @@ import { useData } from '../../lib/store.jsx';
 import { inr } from '../../lib/rules.js';
 import { saveTeam, setCaptain, saveSettings, exportAll, restoreAll, resetAuction, clearAll, listBackups, getBackup, saveBackup } from '../../lib/actions.js';
 import { Header, useToast } from '../../components/ui.jsx';
-import { supabase } from '../../lib/supabase.js';
+import { supabase, ADMIN_EMAIL } from '../../lib/supabase.js';
 
 function download(data, name) {
   const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
@@ -65,6 +65,8 @@ export default function Settings() {
           </table>
         </section>
 
+        <PasswordForm say={say} />
+
         <section className="card" style={{ padding: 24, borderColor: 'var(--warn)' }}>
           <h2 style={{ marginTop: 0, fontSize: 20 }}>Danger zone</h2>
           <p className="muted" style={{ marginTop: 0, fontSize: 14 }}>Both actions save a backup first, so they can be restored from the list above.</p>
@@ -77,6 +79,53 @@ export default function Settings() {
       </main>
       {toast}
     </>
+  );
+}
+
+// Rules for a strong admin password; also used by the tests.
+export function passwordProblem(pw) {
+  if (pw.length < 12) return 'Use at least 12 characters.';
+  if (!/[a-z]/.test(pw) || !/[A-Z]/.test(pw)) return 'Use both lower-case and capital letters.';
+  if (!/[0-9]/.test(pw)) return 'Add at least one number.';
+  if (!/[^A-Za-z0-9]/.test(pw)) return 'Add at least one symbol, like ! @ # or -.';
+  if (/^(.)\1+$/.test(pw) || /(0123|1234|2345|3456|4567|5678|6789|abcd|qwerty|password)/i.test(pw)) return 'Avoid easy patterns like 1234, abcd or "password".';
+  return null;
+}
+
+function PasswordForm({ say }) {
+  const [f, setF] = useState({ current: '', next: '', again: '' });
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function submit(e) {
+    e.preventDefault(); setErr('');
+    const problem = passwordProblem(f.next);
+    if (problem) return setErr(problem);
+    if (f.next !== f.again) return setErr('The two new passwords do not match.');
+    if (f.next === f.current) return setErr('The new password must be different from the current one.');
+    setBusy(true);
+    try {
+      // Check the current password first, so an unattended open session cannot change it.
+      const chk = await supabase.auth.signInWithPassword({ email: ADMIN_EMAIL, password: f.current });
+      if (chk.error) throw new Error('Your current password is not correct.');
+      const { error } = await supabase.auth.updateUser({ password: f.next });
+      if (error) throw new Error(error.message);
+      setF({ current: '', next: '', again: '' });
+      say('Admin password changed. Use the new one next time you sign in.');
+    } catch (x) { setErr(x.message); } finally { setBusy(false); }
+  }
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  return (
+    <section className="card" style={{ padding: 24 }}>
+      <h2 style={{ marginTop: 0, fontSize: 20 }}>Change admin password</h2>
+      <p className="muted" style={{ marginTop: 0, fontSize: 14 }}>At least 12 characters with capital and small letters, a number and a symbol. Anyone with this password can run the auction.</p>
+      <form onSubmit={submit} style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-end' }}>
+        <label className="field">Current password<input id="pw-current" className="input" type="password" autoComplete="current-password" value={f.current} onChange={set('current')} required /></label>
+        <label className="field">New password<input id="pw-new" className="input" type="password" autoComplete="new-password" value={f.next} onChange={set('next')} required /></label>
+        <label className="field">New password again<input id="pw-again" className="input" type="password" autoComplete="new-password" value={f.again} onChange={set('again')} required /></label>
+        <button type="submit" className="btn primary" disabled={busy}>{busy ? 'Changing…' : 'Change password'}</button>
+      </form>
+      {err && <p role="alert" style={{ color: 'var(--warn)', fontWeight: 600, marginBottom: 0 }}>{err}</p>}
+    </section>
   );
 }
 

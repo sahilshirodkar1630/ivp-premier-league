@@ -99,9 +99,13 @@ export function createFakeSupabase() {
       getSession: async () => ({ data: { session: client.session } }),
       onAuthStateChange: (fn) => { listeners.add(fn); return { data: { subscription: { unsubscribe: () => listeners.delete(fn) } } }; },
       signInWithPassword: async ({ password }) => {
-        if (password !== DEMO_PASSWORD) return { data: null, error: { message: 'Invalid login credentials' } };
+        if (password !== (localStorage.getItem('ivp-demo-pw') || DEMO_PASSWORD)) return { data: null, error: { message: 'Invalid login credentials' } };
         client.session = { user: { email: 'admin@demo' } }; sessionStorage.setItem('ivp-demo-session', JSON.stringify(client.session));
         listeners.forEach((fn) => fn('SIGNED_IN', client.session)); return { data: { session: client.session }, error: null };
+      },
+      updateUser: async ({ password }) => {
+        if (!client.session) return { data: null, error: { message: 'Not signed in' } };
+        localStorage.setItem('ivp-demo-pw', password); return { data: {}, error: null };
       },
       signOut: async () => { client.session = null; sessionStorage.removeItem('ivp-demo-session'); listeners.forEach((fn) => fn('SIGNED_OUT', null)); return { error: null }; }
     },

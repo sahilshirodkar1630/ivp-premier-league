@@ -365,6 +365,24 @@ def main():
             viewer.goto(f"{BASE}/players/{p['id']}"); expect(viewer.locator('img[src^="data:image"]').first).to_be_visible()
         _()
 
+        @case('TC29d', 'Change admin password: weak and wrong passwords refused, strong one works')
+        def _():
+            admin.goto(BASE + '/admin/settings')
+            def attempt(cur, new, again=None):
+                admin.fill('#pw-current', cur); admin.fill('#pw-new', new); admin.fill('#pw-again', again or new)
+                admin.get_by_role('button', name='Change password').click()
+            attempt('demo1234', '12345678'); expect(admin.get_by_role('alert')).to_contain_text('at least 12')
+            attempt('demo1234', 'abcdefghijkl'); expect(admin.get_by_role('alert')).to_contain_text('capital')
+            attempt('demo1234', 'Strong-Pass-2027', 'Strong-Pass-2028'); expect(admin.get_by_role('alert')).to_contain_text('do not match')
+            attempt('wrong-current', 'Strong-Pass-2027'); expect(admin.get_by_role('alert')).to_contain_text('current password is not correct')
+            attempt('demo1234', 'Strong-Pass-2027'); expect(admin.get_by_text('Admin password changed')).to_be_visible()
+            admin.get_by_role('button', name='Sign out').click(); admin.wait_for_url(re.compile(r'/$'))
+            admin.goto(BASE + '/admin/login'); admin.fill('#pw', 'demo1234'); admin.get_by_role('button', name='Sign in').click()
+            expect(admin.get_by_text('That password did not work')).to_be_visible()
+            admin.fill('#pw', 'Strong-Pass-2027'); admin.get_by_role('button', name='Sign in').click()
+            expect(admin.get_by_text(re.compile('No player on the block|On the block'))).to_be_visible()
+        _()
+
         @case('TC30', 'Sign out returns to the public site and locks admin pages')
         def _():
             admin.goto(BASE + '/admin/settings'); admin.get_by_role('button', name='Sign out').click()
