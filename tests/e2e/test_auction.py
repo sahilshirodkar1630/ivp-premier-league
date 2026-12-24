@@ -190,9 +190,23 @@ def main():
             expect(viewer.get_by_text('sold to Magenta Marvels')).to_be_visible()
         _()
 
+        @case('TC13b', 'SOLD stamp: middle block turns team colour with name, price and stamp; old sales not replayed on reload')
+        def _():
+            name = [p for p in db(admin)['players'] if p['status'] == 'sold'][0]['name']
+            blk = viewer.locator('.live-player.is-sold'); expect(blk).to_be_visible()
+            expect(blk.locator('.sold-stamp')).to_have_attribute('aria-label', 'Sold to Magenta Marvels for ₹10')
+            expect(blk.locator('.sold-stamp')).to_contain_text('SOLD'); expect(blk.locator('.sold-name')).to_have_text(name)
+            expect(blk.locator('.sold-price')).to_have_text('₹10')
+            viewer.wait_for_timeout(600); bg = blk.evaluate('e => getComputedStyle(e).backgroundColor'); assert bg == 'rgb(194, 24, 91)', bg
+            viewer.wait_for_timeout(4500); expect(blk).to_be_visible()  # stays until the next player comes up
+            viewer.reload(); viewer.wait_for_timeout(800); expect(blk).to_have_count(0)
+        _()
+
         @case('TC14', "Women's rule: a team with a woman may buy a second only while enough women remain")
         def _():
-            bring_up(admin, 'Women'); bid(admin, 'Magenta Marvels'); sell(admin)  # 2nd woman, allowed (7 left, 7 teams without)
+            p0 = bring_up(admin, 'Women')
+            expect(viewer.locator('.live-player.is-sold')).to_have_count(0); expect(viewer.locator('.live-player h1')).to_have_text(p0['name'])  # next player clears the stamp
+            bid(admin, 'Magenta Marvels'); sell(admin)  # 2nd woman, allowed (7 left, 7 teams without)
             p = bring_up(admin, 'Women')                                           # 3rd: 6 left < 7 teams without
             btn = team_btn(admin, 'Magenta Marvels'); expect(btn).to_be_disabled(); expect(btn).to_contain_text('women rule')
             for t in TEAMS[1:]:
@@ -203,6 +217,56 @@ def main():
                 tid = next(x['id'] for x in d['teams'] if x['name'] == t)
                 assert any(p['team_id'] == tid and p['gender'] == 'Female' for p in d['players']), f'{t} has no woman'
             assert not [p for p in d['players'] if p['gender'] == 'Female' and p['status'] == 'pool'], 'women left in pool'
+        _()
+
+        @case('TC14b', 'Quick sales queue up: 3 back-to-back sales get 3 stamps, one by one, in order; an undone sale is skipped')
+        def _():
+            blk = viewer.locator('.live-player.is-sold'); viewer.reload(); viewer.wait_for_timeout(800); expect(blk).to_have_count(0)
+            d = db(admin); tid = d['teams'][3]['id']
+            ids = [p['id'] for p in d['players'] if p['status'] == 'pool' and p['gender'] != 'Female'][:4]
+            names = [next(p['name'] for p in d['players'] if p['id'] == x) for x in ids]
+            mark = """([ids, tid, status]) => { const db = JSON.parse(localStorage.getItem('ivp-demo-db'));
+              for (const id of ids) { const p = db.players.find(x => x.id === id);
+                Object.assign(p, status === 'sold' ? {status, team_id: tid, price: 30, sold_at: new Date().toISOString()} : {status, team_id: null, price: null, sold_at: null}); }
+              localStorage.setItem('ivp-demo-db', JSON.stringify(db)); new BroadcastChannel('ivp-demo').postMessage({table: 'players'}); }"""
+            for x in ids: admin.evaluate(mark, [[x], tid, 'sold']); admin.wait_for_timeout(250)
+            admin.evaluate(mark, [[ids[3]], tid, 'pool'])  # 4th sale undone before its turn
+            expect(blk).to_be_visible(); expect(viewer.locator('.sold-more')).to_be_visible()
+            shown = [blk.locator('.sold-name').inner_text()]
+            for _i in range(6):
+                if not viewer.locator('.sold-more').count(): break
+                blk.click(); expect(blk.locator('.sold-name')).not_to_have_text(shown[-1]); shown.append(blk.locator('.sold-name').inner_text())
+            assert shown == names[:3], (shown, names)
+            admin.evaluate(mark, [ids[:3], tid, 'pool']); viewer.wait_for_timeout(400)
+            expect(blk).to_have_count(0)
+        _()
+
+        @case('TC14c', 'Stamp edge cases: white seal on red/magenta/orange teams, red elsewhere; black theme; phone width; no price shows a dash')
+        def _():
+            viewer.goto(BASE + '/'); viewer.wait_for_timeout(800)
+            d = db(admin); pool = [p for p in d['players'] if p['status'] == 'pool' and p['gender'] != 'Female']
+            team = lambda n: next(t['id'] for t in d['teams'] if t['name'] == n)
+            put = """([id, tid, price, status]) => { const db = JSON.parse(localStorage.getItem('ivp-demo-db')); const p = db.players.find(x => x.id === id);
+              Object.assign(p, status === 'sold' ? {status, team_id: tid, price, sold_at: new Date().toISOString()} : {status, team_id: null, price: null, sold_at: null});
+              localStorage.setItem('ivp-demo-db', JSON.stringify(db)); new BroadcastChannel('ivp-demo').postMessage({table: 'players'}); }"""
+            stamp = viewer.locator('.live-player.is-sold .sold-stamp')
+            for tname, want in [('Red Devils', 'rgb(255, 255, 255)'), ('Orange Titans', 'rgb(22, 19, 12)'), ('Bleed Blue', 'rgb(224, 38, 27)'), ('White Warriors', 'rgb(224, 38, 27)')]:
+                pl = pool.pop(); admin.evaluate(put, [pl['id'], team(tname), 40, 'sold'])
+                expect(stamp).to_have_attribute('aria-label', f'Sold to {tname} for ₹40')
+                c = stamp.evaluate('e => getComputedStyle(e).color'); assert c == want, (tname, c)
+                admin.evaluate(put, [pl['id'], None, None, 'pool']); expect(stamp).to_have_count(0)
+            pl = pool.pop(); admin.evaluate(put, [pl['id'], team('Purple Rockstars'), None, 'sold'])
+            expect(viewer.locator('.sold-price')).to_have_text('—')
+            viewer.get_by_role('button', name='Switch light or black theme').click(); viewer.wait_for_timeout(400)
+            viewer.screenshot(path='/tmp/tc14c-black.png')
+            viewer.get_by_role('button', name='Switch light or black theme').click()
+            viewer.set_viewport_size({'width': 390, 'height': 844}); viewer.wait_for_timeout(500)
+            assert viewer.evaluate('document.documentElement.scrollWidth') <= 392, 'sold block wider than the phone'
+            box = stamp.bounding_box(); blk = viewer.locator('.live-player.is-sold').bounding_box()
+            assert box['height'] <= blk['height'] * 1.05 and box['width'] <= blk['width'] * 1.1, (box, blk)
+            viewer.screenshot(path='/tmp/tc14c-phone.png', full_page=True)
+            viewer.set_viewport_size({'width': 1600, 'height': 1000})
+            admin.evaluate(put, [pl['id'], None, None, 'pool']); expect(stamp).to_have_count(0)
         _()
 
         @case('TC15', 'Main round: keyboard bids (1–8), steps +10/+20, jump bid limited to valid steps')
@@ -221,8 +285,11 @@ def main():
         @case('TC16', 'Undo restores a sale, then removes the last bid')
         def _():
             name = current(admin)[2]['name']
+            viewer.goto(BASE + '/'); viewer.wait_for_timeout(600)
             admin.keyboard.press('s'); wait_state(admin, lambda d: not d['settings'][0]['current_player_id'], 'S key sale failed')
+            expect(viewer.locator('.live-player.is-sold .sold-name')).to_have_text(name)  # stamp appears
             admin.keyboard.press('z'); wait_state(admin, lambda d: d['settings'][0]['current_bid'] == 100 and d['settings'][0]['current_player_id'], 'undo sale failed')
+            expect(viewer.locator('.live-player.is-sold')).to_have_count(0); expect(viewer.locator('.live-player h1')).to_have_text(name)  # undo clears the stamp
             assert current(admin)[2]['name'] == name and current(admin)[2]['status'] == 'live'
             admin.keyboard.press('z'); wait_state(admin, lambda d: d['settings'][0]['current_bid'] == 20, 'undo bid failed')
             assert not [b for b in db(admin)['bids'] if b['amount'] == 100], 'bid 100 still stored'
@@ -231,8 +298,10 @@ def main():
 
         @case('TC17', 'Unsold player moves to the second round and can be brought back')
         def _():
+            viewer.goto(BASE + '/'); viewer.wait_for_timeout(600)
             p = bring_up(admin, 'Main'); admin.keyboard.press('u')
             wait_state(admin, lambda d: any(x['id'] == p['id'] and x['status'] == 'unsold' for x in d['players']), 'not unsold')
+            viewer.wait_for_timeout(800); expect(viewer.locator('.live-player.is-sold')).to_have_count(0)  # unsold: no stamp
             viewer.goto(BASE + '/players'); expect(row(viewer, p['name'])).to_contain_text('Second round')
             q = bring_up(admin, 'Second'); assert q['id'] == p['id'], 'second round picked wrong player'
             bid(admin, 'Red Devils'); sell(admin)

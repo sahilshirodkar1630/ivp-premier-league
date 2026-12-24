@@ -4,6 +4,7 @@ import { useData } from '../lib/store.jsx';
 import { teamState, blockReason, nextBid, inr, ROUND_NAMES } from '../lib/rules.js';
 import { Logo, ThemeButton, LevelBars, Photo, Loading, ViewerCount } from '../components/ui.jsx';
 import { TeamCard } from '../components/TeamCard.jsx';
+import { useSoldShowcase, SoldBlock, soldColours } from '../components/SoldStamp.jsx';
 
 function statLine(s) {
   if (!s) return null;
@@ -17,6 +18,7 @@ function statLine(s) {
 export default function Live() {
   const viewers = useViewers();
   const d = useData();
+  const sold = useSoldShowcase(d.players || [], d.settings || {}, !d.loading && !!d.settings);
   if (d.loading || !d.settings) return <Loading error={d.error} />;
   const { settings, teams, players, bids, events } = d;
   const player = players.find((p) => p.id === settings.current_player_id);
@@ -61,12 +63,15 @@ export default function Live() {
 
       <main className="live-main">
         <div className="live-photo" style={{ position: 'relative', borderRadius: 20, overflow: 'hidden' }}>
-          <Photo url={player?.photo_url} style={{ position: 'absolute', inset: 0 }} />
+          <Photo url={(player || sold.player)?.photo_url} style={{ position: 'absolute', inset: 0 }} />
           {player && <span className="mono" style={{ position: 'absolute', left: 16, top: 16, padding: '6px 12px', borderRadius: 8, background: 'var(--ink)', color: 'var(--bg)', fontSize: 13, fontWeight: 700 }}>LOT {player.lot ?? '—'}</span>}
         </div>
 
-        <section className="card live-player" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 20 }}>
-          {player ? (
+        <section className={'card live-player' + (!player && sold.player ? ' is-sold' : '')} onClick={!player && sold.player ? sold.skip : undefined}
+          style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 20, ...(!player && sold.player ? soldColours(teams.find((t) => t.id === sold.player.team_id)) : {}) }}>
+          {!player && sold.player ? (
+            <SoldBlock player={sold.player} team={teams.find((t) => t.id === sold.player.team_id)} waiting={sold.waiting} />
+          ) : player ? (
             <>
               <div>
                 <div className="lbl">{[player.role, player.style, player.gender].filter(Boolean).join(' · ')}</div>
