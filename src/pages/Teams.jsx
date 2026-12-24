@@ -9,12 +9,13 @@ export default function Teams() {
   if (d.loading || !d.settings) return <><Header /><Loading error={d.error} /></>;
   const { settings, teams, players } = d;
   const sold = players.filter((p) => p.status === 'sold');
-  const top = (g) => sold.filter((p) => p.gender === g).sort((a, b) => b.price - a.price)[0];
+  const priced = sold.filter((p) => p.price != null);
+  const top = (g) => priced.filter((p) => p.gender === g).sort((a, b) => b.price - a.price)[0];
   const tName = (id) => teams.find((t) => t.id === id)?.name || '';
   const men = top('Male'); const women = top('Female');
   const states = teams.map((t) => ({ t, st: teamState(t, players, settings) }));
   const richest = [...states].sort((a, b) => b.st.purse - a.st.purse)[0];
-  const avg = sold.length ? Math.round(sold.reduce((s, p) => s + p.price, 0) / sold.length) : null;
+  const avg = priced.length ? Math.round(priced.reduce((s, p) => s + p.price, 0) / priced.length) : null;
   const toCome = players.filter((p) => p.status === 'pool' || p.status === 'live').length;
   const unsold = players.filter((p) => p.status === 'unsold').length;
   const inAuction = players.filter((p) => p.status !== 'captain').length;

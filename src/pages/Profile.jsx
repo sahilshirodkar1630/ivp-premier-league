@@ -17,7 +17,7 @@ export default function Profile() {
   const time = (iso) => (iso ? new Date(iso).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '');
 
   let result = null;
-  if (team && p.status === 'sold') result = { title: 'Sold to', name: team.name, price: inr(p.price), sub: `${ROUND_NAMES[p.sold_round] || ''} · ${time(p.sold_at)}` };
+  if (team && p.status === 'sold') result = { title: 'Sold to', name: team.name, price: inr(p.price), sub: [ROUND_NAMES[p.sold_round], time(p.sold_at)].filter(Boolean).join(' · ') };
   if (team && p.status === 'captain') result = { title: 'Captain of', name: team.name, price: '', sub: 'Captains are not auctioned' };
 
   return (

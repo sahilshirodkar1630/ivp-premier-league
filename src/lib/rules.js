@@ -55,5 +55,7 @@ export const LEVELS = ['Beginner', 'Occasional', 'Regular', 'Advanced'];
 export const ROUND_NAMES = { women: "Women's round", main: 'Main round', second: 'Second round' };
 
 export function inr(n) {
-  return n == null ? '—' : '₹' + Number(n).toLocaleString('en-IN');
+  if (n == null || Number.isNaN(Number(n))) return '—';
+  return '₹' + Number(n).toLocaleString('en-IN');
 }
+

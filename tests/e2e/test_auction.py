@@ -293,6 +293,65 @@ def main():
             viewer.goto(BASE + '/players/does-not-exist'); expect(viewer.get_by_text('Player not found')).to_be_visible()
         _()
 
+        @case('TC22b', 'Schedule: 7 stages, 20 matches, picking a team lights up its 4 group matches and is remembered')
+        def _():
+            viewer.goto(BASE + '/schedule')
+            expect(viewer.get_by_role('heading', name=re.compile('Seven stages'))).to_be_visible()
+            assert viewer.locator('section.js-scard').count() == 7, viewer.locator('section.js-scard').count()
+            assert viewer.locator('article.js-match').count() == 20, viewer.locator('article.js-match').count()
+            viewer.get_by_role('radio', name=re.compile('Bleed Blue')).click()
+            expect(viewer.get_by_role('radio', name=re.compile('Bleed Blue'))).to_have_attribute('aria-checked', 'true')
+            expect(viewer.get_by_text('Bleed Blue · your day')).to_be_visible()
+            assert viewer.locator('article.js-match.mine').count() == 4, 'Bleed Blue should have 4 matches'
+            assert viewer.locator('article.js-match.dim').count() == 12, 'the other 12 group matches should dim'
+            assert viewer.get_by_text('YOU ARE RESTING').count() >= 1
+            viewer.reload(); expect(viewer.get_by_role('radio', name=re.compile('Bleed Blue'))).to_have_attribute('aria-checked', 'true')
+            viewer.get_by_role('radio', name='All teams').click()
+            assert viewer.locator('article.js-match.mine').count() == 0 and viewer.locator('article.js-match.dim').count() == 0
+        _()
+
+        @case('TC22c', 'Schedule: Get directions opens the venue map with Google Maps links')
+        def _():
+            viewer.get_by_role('button', name='Get directions').click()
+            expect(viewer.get_by_role('button', name='Hide map')).to_have_attribute('aria-expanded', 'true')
+            src = viewer.locator('iframe[title^="Map of Tiger Play"]').get_attribute('src'); assert 'google.com/maps' in src and 'output=embed' in src, src
+            href = viewer.get_by_role('link', name='Directions from my location').get_attribute('href'); assert 'maps/dir/' in href and 'Tiger' in href, href
+            viewer.get_by_role('button', name='Hide map').click(); expect(viewer.locator('iframe[title^="Map of"]')).to_have_count(0)
+        _()
+
+        @case('TC22d', 'Rules: 4 sections in order, opens on Auction, KEY rules, verdicts only on Match, bold notice, #hash links')
+        def _():
+            viewer.goto(BASE + '/rules')
+            tabs = viewer.get_by_role('tab'); expect(tabs).to_have_count(4)
+            names = [tabs.nth(k).inner_text() for k in range(4)]
+            assert [n.split('\n') and next(w for w in ['Auction', 'Tournament', 'Match', 'Umpires'] if w in n) for n in names] == ['Auction', 'Tournament', 'Match', 'Umpires'], names
+            expect(tabs.nth(0)).to_have_attribute('aria-selected', 'true')
+            counts = {'Auction': 11, 'Tournament': 29, 'Match': 33, 'Umpires': 14}
+            for k, (name, n) in enumerate(counts.items()):
+                tabs.nth(k).click(); expect(viewer).to_have_url(re.compile('#' + ['auction', 'tournament', 'match', 'umpires'][k] + '$'))
+                assert viewer.locator('.rb-group li').count() == n, (name, viewer.locator('.rb-group li').count())
+                assert viewer.locator('.rb-group li.key').count() >= 1, name + ' has no KEY rules'
+                assert (viewer.locator('.rb-verdict').count() > 0) == (name == 'Match'), name + ': verdict grid in wrong place'
+            expect(viewer.locator('.rb-notice')).to_contain_text('Omkar and Sahil')
+            w = viewer.locator('.rb-notice').evaluate('e => getComputedStyle(e.querySelector("p,b,strong,span:last-child")||e).fontWeight'); assert int(w) >= 600, w
+            viewer.goto(BASE + '/rules#match'); expect(viewer.get_by_role('tab', name=re.compile('Match'))).to_have_attribute('aria-selected', 'true')
+        _()
+
+        @case('TC22e', 'Viewer count: on the Live screen and next to Live in the menu; closing a tab lowers it by 1')
+        def _():
+            a = ctx.new_page(); a.goto(BASE + '/'); b = ctx.new_page(); b.goto(BASE + '/teams')
+            def count(pg): return pg.locator('.viewers').first
+            # every open page in this browser counts, so compare against the count before b closes
+            expect(count(a)).to_be_visible(timeout=8000); a.wait_for_timeout(2500)
+            before = int(count(a).inner_text().strip())
+            assert before >= 2, before
+            expect(count(a)).to_have_attribute('aria-label', re.compile(r'\d+ people watching now'))
+            b.close()
+            a.wait_for_function(f"() => +document.querySelector('.viewers').innerText.trim() === {before - 1}", timeout=12000)
+            a.goto(BASE + '/schedule'); expect(a.locator('nav[aria-label="Main"] a', has_text='Live').locator('.viewers')).to_be_visible(timeout=8000)
+            a.close()
+        _()
+
         @case('TC23', 'Black/light theme toggle switches and is remembered after reload')
         def _():
             viewer.goto(BASE + '/teams'); viewer.get_by_role('button', name='Switch light or black theme').click()
@@ -347,7 +406,10 @@ def main():
         def _():
             m = ctx.new_page(); m.set_viewport_size({'width': 390, 'height': 844})
             m.on('pageerror', lambda e: errors.append(f'mobile: {e}'))
-            for path in ['/', '/teams', '/players']:
+            for path in ['/', '/teams', '/players', '/schedule', '/rules']:
+                m.goto(BASE + path); m.wait_for_timeout(400)
+                assert m.evaluate('document.documentElement.scrollWidth') <= 392, f'{path} is wider than the phone'
+            for path in []:
                 m.goto(BASE + path); m.wait_for_timeout(400)
             expect(m.get_by_role('heading', name='Players')).to_be_visible(); m.close()
         _()

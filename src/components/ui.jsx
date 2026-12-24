@@ -1,5 +1,6 @@
 import { useEffect, useState, createContext, useContext, useCallback } from 'react';
 import { Link, NavLink } from 'react-router-dom';
+import { useViewers } from '../lib/presence.jsx';
 import { useData } from '../lib/store.jsx';
 import { LEVELS } from '../lib/rules.js';
 
@@ -26,9 +27,10 @@ export function ThemeButton() {
 // ---------- Header ----------
 export function Header({ admin = false }) {
   const { isAdmin } = useData();
+  const viewers = useViewers();
   const links = admin
     ? [['/admin', 'Auction control'], ['/admin/players', 'Players'], ['/admin/settings', 'Teams & settings']]
-    : [['/', 'Live'], ['/teams', 'Teams'], ['/players', 'Players']];
+    : [['/', 'Live'], ['/teams', 'Teams'], ['/players', 'Players'], ['/schedule', 'Schedule'], ['/rules', 'Rules']];
   return (
     <header style={{ background: 'var(--card)', borderBottom: '1px solid var(--border)' }}>
       <div style={{ maxWidth: 1376, margin: '0 auto', padding: '12px 32px', display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'center', justifyContent: 'space-between' }}>
@@ -43,16 +45,27 @@ export function Header({ admin = false }) {
           {links.map(([to, label]) => (
             <NavLink key={to} to={to} end className={({ isActive }) => (isActive ? 'on' : '')}>
               {to === '/' && <span className="dot" style={{ background: 'var(--live)', width: 7, height: 7 }} />}{label}
+              {to === '/' && viewers != null && <ViewerCount n={viewers} />}
             </NavLink>
           ))}
         </nav>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          {admin && viewers != null && <span className="viewers-pill" title="People with the site open right now"><ViewerCount n={viewers} /> watching</span>}
           <ThemeButton />
           {admin ? <Link className="btn" style={{ height: 36 }} to="/">View site</Link>
             : <Link className="btn" style={{ height: 36 }} to={isAdmin ? '/admin' : '/admin/login'}>{isAdmin ? 'Admin' : 'Admin sign in'}</Link>}
         </div>
       </div>
     </header>
+  );
+}
+
+export function ViewerCount({ n }) {
+  return (
+    <span className="viewers" aria-label={`${n} ${n === 1 ? 'person' : 'people'} watching now`} title="People with the site open right now">
+      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+      <span className="num">{n}</span>
+    </span>
   );
 }
 

@@ -27,8 +27,8 @@ export default function Login() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', padding: 24, display: 'flex', flexWrap: 'wrap', gap: 24 }}>
-      <section style={{ flex: '1 1 480px', minHeight: 420, padding: 48, borderRadius: 24, background: '#141414', color: '#FFFFFF', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 32 }}>
+    <div style={{ minHeight: '100vh', padding: 'clamp(12px, 3vw, 24px)', display: 'flex', flexWrap: 'wrap', gap: 24 }}>
+      <section style={{ flex: '1 1 480px', minWidth: 0, minHeight: 420, padding: 'clamp(24px, 5vw, 48px)', borderRadius: 24, background: '#141414', color: '#FFFFFF', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 32 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           <img src="/ivp-white.png" alt="IVP" style={{ height: 44 }} />
           <span className="mono" style={{ fontSize: 12, letterSpacing: 1.5, opacity: 0.8 }}>MUMBAI 2027 · PLAYER AUCTION</span>
@@ -41,7 +41,7 @@ export default function Login() {
           {COLORS.map((c) => <span key={c} style={{ height: 10, borderRadius: 5, background: c, boxShadow: 'inset 0 0 0 1px rgba(128,128,128,.5)' }} />)}
         </div>
       </section>
-      <section className="card" style={{ flex: '0 1 520px', padding: 'clamp(28px, 4vw, 56px)', borderRadius: 24, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+      <section className="card" style={{ flex: '0 1 520px', minWidth: 0, maxWidth: '100%', padding: 'clamp(28px, 4vw, 56px)', borderRadius: 24, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span className="mono" style={{ padding: '4px 10px', borderRadius: 6, background: 'var(--ink)', color: 'var(--bg)', fontSize: 11, fontWeight: 700 }}>ADMIN</span>
           <ThemeButton />

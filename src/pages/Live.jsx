@@ -1,7 +1,8 @@
+import { useViewers } from '../lib/presence.jsx';
 import { Link } from 'react-router-dom';
 import { useData } from '../lib/store.jsx';
 import { teamState, blockReason, nextBid, inr, ROUND_NAMES } from '../lib/rules.js';
-import { Logo, ThemeButton, LevelBars, Photo, Loading } from '../components/ui.jsx';
+import { Logo, ThemeButton, LevelBars, Photo, Loading, ViewerCount } from '../components/ui.jsx';
 import { TeamCard } from '../components/TeamCard.jsx';
 
 function statLine(s) {
@@ -14,6 +15,7 @@ function statLine(s) {
 }
 
 export default function Live() {
+  const viewers = useViewers();
   const d = useData();
   if (d.loading || !d.settings) return <Loading error={d.error} />;
   const { settings, teams, players, bids, events } = d;
@@ -47,10 +49,12 @@ export default function Live() {
             </div>
           ))}
         </nav>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <span className="mono" style={{ display: 'inline-flex', gap: 8, alignItems: 'center', padding: '8px 14px', borderRadius: 999, border: '1px solid var(--border)', background: 'var(--card)', fontSize: 13, fontWeight: 700 }}><span className="dot" style={{ background: 'var(--live)' }} />LIVE</span>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+          <span className="mono" style={{ display: 'inline-flex', gap: 8, alignItems: 'center', padding: '8px 14px', borderRadius: 999, border: '1px solid var(--border)', background: 'var(--card)', fontSize: 13, fontWeight: 700 }}><span className="dot" style={{ background: 'var(--live)' }} />LIVE{viewers != null && <ViewerCount n={viewers} />}</span>
           <Link className="btn" style={{ height: 36 }} to="/teams">Teams</Link>
           <Link className="btn" style={{ height: 36 }} to="/players">Players</Link>
+          <Link className="btn" style={{ height: 36 }} to="/schedule">Schedule</Link>
+          <Link className="btn" style={{ height: 36 }} to="/rules">Rules</Link>
           <ThemeButton />
         </div>
       </header>

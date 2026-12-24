@@ -90,6 +90,24 @@ class Query {
   }
 }
 
+// Presence stand-in: every tab announces itself on a BroadcastChannel every 2 s; a tab silent for 6 s is gone.
+function fakePresence(key) {
+  const seen = new Map(); const handlers = []; let timer; let tracked = false;
+  const pbus = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('ivp-demo-presence') : null;
+  const fire = () => handlers.forEach((f) => f());
+  const prune = () => { const now = Date.now(); for (const [k, t] of seen) if (now - t > 6000) seen.delete(k); };
+  const onMsg = (e) => { if (e.data.leave) seen.delete(e.data.key); else seen.set(e.data.key, Date.now()); prune(); fire(); };
+  const ch = {
+    on: (_t, _f, fn) => { handlers.push(fn); return ch; },
+    subscribe: (cb) => { pbus?.addEventListener('message', onMsg); setTimeout(() => cb && cb('SUBSCRIBED'), 0); return ch; },
+    track: () => { tracked = true; const beat = () => { seen.set(key, Date.now()); pbus?.postMessage({ key }); prune(); fire(); }; beat(); timer = setInterval(beat, 2000); return Promise.resolve('ok'); },
+    presenceState: () => { prune(); const o = {}; for (const k of seen.keys()) o[k] = [{}]; return o; },
+    stop: () => { clearInterval(timer); if (tracked) pbus?.postMessage({ key, leave: true }); pbus?.removeEventListener('message', onMsg); pbus?.close(); }
+  };
+  addEventListener('pagehide', () => ch.stop());
+  return ch;
+}
+
 export function createFakeSupabase() {
   const listeners = new Set();
   const client = {
@@ -119,20 +137,21 @@ export function createFakeSupabase() {
         getPublicUrl: (path) => ({ data: { publicUrl: JSON.parse(localStorage.getItem('ivp-demo-photos') || '{}')[path] } })
       })
     },
-    channel: () => {
+    channel: (name, opts) => {
+      if (name === 'viewers') return fakePresence(opts?.config?.presence?.key || uuid());
       const handlers = [];
       const ch = {
         on: (_t, filter, fn) => { handlers.push([filter.table, fn]); return ch; },
         subscribe: (cb) => {
           ch.fn = (table) => handlers.forEach(([t, f]) => t === table && f({ table }));
-          ch.busFn = (e) => ch.fn(e.data.table);
+          ch.busFn = (e) => e.data.table && ch.fn(e.data.table);
           bus?.addEventListener('message', ch.busFn); local.add(ch.fn);
           setTimeout(() => cb && cb('SUBSCRIBED'), 0); return ch;
         }
       };
       return ch;
     },
-    removeChannel: (ch) => { bus?.removeEventListener('message', ch.busFn); local.delete(ch.fn); }
+    removeChannel: (ch) => { if (ch.stop) return ch.stop(); bus?.removeEventListener('message', ch.busFn); local.delete(ch.fn); }
   };
   return client;
 }
