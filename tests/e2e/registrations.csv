@@ -1,31 +1,37 @@
-Timestamp,Email Address,Name,Registering as,Batting & Bowling Style,Gender,"Level of Expertise
-Note:
-Beginner – New to cricket or plays occasionally",Please select last year's team,T-Shirt Size (Tournament Jersey),Jersey Name & Number,Mention your 10-digit mobile,Interested to be a Captain?,From Mumbai Office?,Are you Available on 14th March ?
-1/22/2026 13:35:22,test1@ivp.in,Captain One,Batter,"Right-hand Batting, Right-arm Bowling",Male,Beginner,Purple Rockstars,L,Captain - 1,9000000001,"No, I will play as a player.",Yes,Yes
-1/22/2026 13:35:22,test2@ivp.in,Captain Two,Bowler,"Right-hand Batting, Right-arm Bowling",Male,Beginner,White Warriors,L,Captain - 2,9000000002,"No, I will play as a player.",Yes,Yes
-1/22/2026 13:35:22,test3@ivp.in,Captain Three,Bowler,"Right-hand Batting, Right-arm Bowling",Male,Beginner,Black Caps,L,Captain - 3,9000000003,"No, I will play as a player.",Yes,Yes
-1/22/2026 13:35:22,test4@ivp.in,Captain Four,Bowler,"Right-hand Batting, Right-arm Bowling",Male,Beginner,Didn't Play Last Season / Playing First Time,L,Captain - 4,9000000004,"No, I will play as a player.",Yes,Yes
-1/22/2026 13:35:22,test5@ivp.in,Captain Five,All Rounder,"Right-hand Batting, Right-arm Bowling",Male,Beginner,White Warriors,L,Captain - 5,9000000005,"No, I will play as a player.",Yes,Yes
-1/22/2026 13:35:22,test6@ivp.in,Captain Six,Batter,"Right-hand Batting, Right-arm Bowling",Male,Regular,White Warriors,L,Captain - 6,9000000006,"No, I will play as a player.",Yes,Yes
-1/22/2026 13:35:22,test7@ivp.in,Captain Seven,All Rounder,"Right-hand Batting, Right-arm Bowling",Male,Beginner,Didn't Play Last Season / Playing First Time,L,Captain - 7,9000000007,"No, I will play as a player.",Yes,Yes
-1/22/2026 13:35:22,test8@ivp.in,Captain Eight,Batter,"Right-hand Batting, Right-arm Bowling",Male,Beginner,White Warriors,L,Captain - 8,9000000008,"No, I will play as a player.",Yes,Yes
-1/22/2026 13:35:22,test9@ivp.in,Woman A,All Rounder,"Right-hand Batting, Right-arm Bowling",Female,Advanced,Magenta Marvels,L,Woman - 9,9000000009,"No, I will play as a player.",Yes,Yes
-1/22/2026 13:35:22,test10@ivp.in,Woman B,Bowler,"Right-hand Batting, Right-arm Bowling",Female,Advanced,Purple Rockstars,L,Woman - 10,9000000010,"No, I will play as a player.",Yes,Yes
-1/22/2026 13:35:22,test11@ivp.in,Woman C,All Rounder,"Right-hand Batting, Right-arm Bowling",Female,Beginner,Magenta Marvels,L,Woman - 11,9000000011,"No, I will play as a player.",Yes,Yes
-1/22/2026 13:35:22,test12@ivp.in,Woman D,Bowler,"Right-hand Batting, Right-arm Bowling",Female,Beginner,Orange Titans,L,Woman - 12,9000000012,"No, I will play as a player.",Yes,Yes
-1/22/2026 13:35:22,test13@ivp.in,Woman E,Batter,"Right-hand Batting, Right-arm Bowling",Female,Beginner,Didn't Play Last Season / Playing First Time,L,Woman - 13,9000000013,"No, I will play as a player.",Yes,Yes
-1/22/2026 13:35:22,test14@ivp.in,Woman F,All Rounder,"Right-hand Batting, Right-arm Bowling",Female,Advanced,Orange Titans,L,Woman - 14,9000000014,"No, I will play as a player.",Yes,Yes
-1/22/2026 13:35:22,test15@ivp.in,Woman G,Bowler,"Right-hand Batting, Right-arm Bowling",Female,Advanced,Golden Reincarnations,L,Woman - 15,9000000015,"No, I will play as a player.",Yes,Yes
-1/22/2026 13:35:22,test16@ivp.in,Woman H,All Rounder,"Right-hand Batting, Right-arm Bowling",Female,Advanced,Bleed Blue,L,Woman - 16,9000000016,"No, I will play as a player.",Yes,Yes
-1/22/2026 13:35:22,test17@ivp.in,Woman I,Batter,"Right-hand Batting, Right-arm Bowling",Female,Beginner,Didn't Play Last Season / Playing First Time,L,Woman - 17,9000000017,"No, I will play as a player.",Yes,Yes
-1/22/2026 13:35:22,test18@ivp.in,Man A,Bowler,"Right-hand Batting, Right-arm Bowling",Male,Beginner,Magenta Marvels,L,Man - 18,9000000018,"No, I will play as a player.",Yes,Yes
-1/22/2026 13:35:22,test19@ivp.in,Man B,Bowler,"Right-hand Batting, Right-arm Bowling",Male,Beginner,Red Devils,L,Man - 19,9000000019,"No, I will play as a player.",Yes,Yes
-1/22/2026 13:35:22,test20@ivp.in,Man C,Bowler,"Right-hand Batting, Right-arm Bowling",Male,Advanced,Purple Rockstars,L,Man - 20,9000000020,"No, I will play as a player.",Yes,Yes
-1/22/2026 13:35:22,test21@ivp.in,Man D,Batter,"Right-hand Batting, Right-arm Bowling",Male,Regular,Red Devils,L,Man - 21,9000000021,"No, I will play as a player.",Yes,Yes
-1/22/2026 13:35:22,test22@ivp.in,Man E,Batter,"Right-hand Batting, Right-arm Bowling",Male,Regular,Bleed Blue,L,Man - 22,9000000022,"No, I will play as a player.",Yes,Yes
-1/22/2026 13:35:22,test23@ivp.in,Man F,All Rounder,"Right-hand Batting, Right-arm Bowling",Male,Advanced,Bleed Blue,L,Man - 23,9000000023,"No, I will play as a player.",Yes,Yes
-1/22/2026 13:35:22,test24@ivp.in,Man G,All Rounder,"Right-hand Batting, Right-arm Bowling",Male,Advanced,Orange Titans,L,Man - 24,9000000024,"No, I will play as a player.",Yes,Yes
-1/22/2026 13:35:22,test25@ivp.in,Man H,Bowler,"Right-hand Batting, Right-arm Bowling",Male,Regular,Black Caps,L,Man - 25,9000000025,"No, I will play as a player.",Yes,Yes
-1/22/2026 13:35:22,test26@ivp.in,Remote Woman,Bowler,"Right-hand Batting, Right-arm Bowling",Female,Regular,Orange Titans,L,Remote - 26,9000000026,"No, I will play as a player.",No,Yes
-1/22/2026 13:35:22,test27@ivp.in,Busy Man One,Bowler,"Right-hand Batting, Right-arm Bowling",Male,Beginner,White Warriors,L,Busy - 27,9000000027,"No, I will play as a player.",Yes,No
-1/22/2026 13:35:22,test28@ivp.in,Busy Man Two,Bowler,"Right-hand Batting, Right-arm Bowling",Male,Regular,Golden Reincarnations,L,Busy - 28,9000000028,"No, I will play as a player.",Yes,No
+Timestamp,Email Address,Name,Registering as ,Batting & Bowling Style ,Gender,"Level of Expertise
+Note: 
+Beginner – New to cricket or plays occasionally
+Regular – Plays cricket regularly and understands the game
+Advanced – Experienced player with competitive match/tournament experience",Please select last year's team,"👕 T-Shirt Size (Tournament Jersey)
+
+Note: Jersey design and printing will be finalized after the auction with the respective team captains. This is optional and will be at your own cost.
+Please fill in your size and details now to avoid manual entry later.","🏏 Jersey Name & Number 
+e.g. ROHIT - 45 (or leave blank if no name/number required)",Mention your 10-digit mobile number to be used for CricHeroes (Tournament App) Profile,📸 Player Photo ,Interested to be a Captain?,From Mumbai Office?,Are you Available on 14th March ?
+1/22/2026 13:35:22,test1@ivp.in,Captain One,Batter,"Right-hand Batting, Right-arm Bowling",Male,Beginner,Purple Rockstars,L,Captain - 1,9000000001,,"No, I will play as a player.",Yes,Yes
+1/22/2026 13:35:22,test2@ivp.in,Captain Two,Bowler,"Right-hand Batting, Right-arm Bowling",Male,Beginner,White Warriors,L,Captain - 2,9000000002,,"No, I will play as a player.",Yes,Yes
+1/22/2026 13:35:22,test3@ivp.in,Captain Three,Bowler,"Right-hand Batting, Right-arm Bowling",Male,Beginner,Black Caps,L,Captain - 3,9000000003,,"No, I will play as a player.",Yes,Yes
+1/22/2026 13:35:22,test4@ivp.in,Captain Four,Bowler,"Right-hand Batting, Right-arm Bowling",Male,Beginner,Didn't Play Last Season / Playing First Time,L,Captain - 4,9000000004,,"No, I will play as a player.",Yes,Yes
+1/22/2026 13:35:22,test5@ivp.in,Captain Five,All Rounder,"Right-hand Batting, Right-arm Bowling",Male,Beginner,White Warriors,L,Captain - 5,9000000005,,"No, I will play as a player.",Yes,Yes
+1/22/2026 13:35:22,test6@ivp.in,Captain Six,Batter,"Right-hand Batting, Right-arm Bowling",Male,Regular,White Warriors,L,Captain - 6,9000000006,,"No, I will play as a player.",Yes,Yes
+1/22/2026 13:35:22,test7@ivp.in,Captain Seven,All Rounder,"Right-hand Batting, Right-arm Bowling",Male,Beginner,Didn't Play Last Season / Playing First Time,L,Captain - 7,9000000007,,"No, I will play as a player.",Yes,Yes
+1/22/2026 13:35:22,test8@ivp.in,Captain Eight,Batter,"Right-hand Batting, Right-arm Bowling",Male,Beginner,White Warriors,L,Captain - 8,9000000008,,"No, I will play as a player.",Yes,Yes
+1/22/2026 13:35:22,test9@ivp.in,Woman A,All Rounder,"Right-hand Batting, Right-arm Bowling",Female,Advanced,Magenta Marvels,L,Woman - 9,9000000009,,"No, I will play as a player.",Yes,Yes
+1/22/2026 13:35:22,test10@ivp.in,Woman B,Bowler,"Right-hand Batting, Right-arm Bowling",Female,Advanced,Purple Rockstars,L,Woman - 10,9000000010,,"No, I will play as a player.",Yes,Yes
+1/22/2026 13:35:22,test11@ivp.in,Woman C,All Rounder,"Right-hand Batting, Right-arm Bowling",Female,Beginner,Magenta Marvels,L,Woman - 11,9000000011,,"No, I will play as a player.",Yes,Yes
+1/22/2026 13:35:22,test12@ivp.in,Woman D,Bowler,"Right-hand Batting, Right-arm Bowling",Female,Beginner,Orange Titans,L,Woman - 12,9000000012,,"No, I will play as a player.",Yes,Yes
+1/22/2026 13:35:22,test13@ivp.in,Woman E,Batter,"Right-hand Batting, Right-arm Bowling",Female,Beginner,Didn't Play Last Season / Playing First Time,L,Woman - 13,9000000013,,"No, I will play as a player.",Yes,Yes
+1/22/2026 13:35:22,test14@ivp.in,Woman F,All Rounder,"Right-hand Batting, Right-arm Bowling",Female,Advanced,Orange Titans,L,Woman - 14,9000000014,,"No, I will play as a player.",Yes,Yes
+1/22/2026 13:35:22,test15@ivp.in,Woman G,Bowler,"Right-hand Batting, Right-arm Bowling",Female,Advanced,Golden Reincarnations,L,Woman - 15,9000000015,,"No, I will play as a player.",Yes,Yes
+1/22/2026 13:35:22,test16@ivp.in,Woman H,All Rounder,"Right-hand Batting, Right-arm Bowling",Female,Advanced,Bleed Blue,L,Woman - 16,9000000016,,"No, I will play as a player.",Yes,Yes
+1/22/2026 13:35:22,test17@ivp.in,Woman I,Batter,"Right-hand Batting, Right-arm Bowling",Female,Beginner,Didn't Play Last Season / Playing First Time,L,Woman - 17,9000000017,,"No, I will play as a player.",Yes,Yes
+1/22/2026 13:35:22,test18@ivp.in,Man A,Bowler,"Right-hand Batting, Right-arm Bowling",Male,Beginner,Magenta Marvels,L,Man - 18,9000000018,,"No, I will play as a player.",Yes,Yes
+1/22/2026 13:35:22,test19@ivp.in,Man B,Bowler,"Right-hand Batting, Right-arm Bowling",Male,Beginner,Red Devils,L,Man - 19,9000000019,,"No, I will play as a player.",Yes,Yes
+1/22/2026 13:35:22,test20@ivp.in,Man C,Bowler,"Right-hand Batting, Right-arm Bowling",Male,Advanced,Purple Rockstars,L,Man - 20,9000000020,,"No, I will play as a player.",Yes,Yes
+1/22/2026 13:35:22,test21@ivp.in,Man D,Batter,"Right-hand Batting, Right-arm Bowling",Male,Regular,Red Devils,L,Man - 21,9000000021,,"No, I will play as a player.",Yes,Yes
+1/22/2026 13:35:22,test22@ivp.in,Man E,Batter,"Right-hand Batting, Right-arm Bowling",Male,Regular,Bleed Blue,L,Man - 22,9000000022,,"No, I will play as a player.",Yes,Yes
+1/22/2026 13:35:22,test23@ivp.in,Man F,All Rounder,"Right-hand Batting, Right-arm Bowling",Male,Advanced,Bleed Blue,L,Man - 23,9000000023,,"No, I will play as a player.",Yes,Yes
+1/22/2026 13:35:22,test24@ivp.in,Man G,All Rounder,"Right-hand Batting, Right-arm Bowling",Male,Advanced,Orange Titans,L,Man - 24,9000000024,,"No, I will play as a player.",Yes,Yes
+1/22/2026 13:35:22,test25@ivp.in,Man H,Bowler,"Right-hand Batting, Right-arm Bowling",Male,Regular,Black Caps,L,Man - 25,9000000025,,"No, I will play as a player.",Yes,Yes
+1/22/2026 13:35:22,test26@ivp.in,Remote Woman,Bowler,"Right-hand Batting, Right-arm Bowling",Female,Regular,Orange Titans,L,Remote - 26,9000000026,,"No, I will play as a player.",No,Yes
+1/22/2026 13:35:22,test27@ivp.in,Busy Man One,Bowler,"Right-hand Batting, Right-arm Bowling",Male,Beginner,White Warriors,L,Busy - 27,9000000027,,"No, I will play as a player.",Yes,No
+1/22/2026 13:35:22,test28@ivp.in,Busy Man Two,Bowler,"Right-hand Batting, Right-arm Bowling",Male,Regular,Golden Reincarnations,L,Busy - 28,9000000028,,"No, I will play as a player.",Yes,No

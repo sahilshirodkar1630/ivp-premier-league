@@ -127,6 +127,10 @@ def main():
             names = {p['name'] for p in db(admin)['players']}
             assert 'Remote Woman' not in names and 'Busy Man One' not in names, 'ineligible players imported'
             lots = sorted(p['lot'] for p in db(admin)['players']); assert lots == list(range(1, 26)), 'lots not 1..25'
+            p1 = next(p for p in db(admin)['players'] if p['name'] == 'Captain One')
+            assert p1['jersey'] == 'Captain - 1', f"jersey read wrongly: {p1['jersey']}"
+            assert p1['cricheroes_url'] is None, f"phone read as CricHeroes link: {p1['cricheroes_url']}"
+            c1 = next(c for c in db(admin)['player_contacts'] if c['player_id'] == p1['id']); assert c1['phone'] == '9000000001', c1
         _()
 
         @case('TC07', 'Phone numbers: visible to admin, hidden from public pages')

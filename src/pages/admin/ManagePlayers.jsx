@@ -9,17 +9,23 @@ const EMPTY = { name: '', gender: 'Male', level: 'Regular', role: 'All Rounder',
 const STAT_FIELDS = [['matches', 'Matches'], ['runs', 'Runs'], ['sr', 'Strike rate'], ['wickets', 'Wickets'], ['economy', 'Economy'], ['best', 'Best performance']];
 
 // Map a Google Form CSV row to a player. Headers are matched loosely so small wording changes still work.
-function mapRow(row) {
-  const get = (...keys) => { const h = Object.keys(row).find((k) => keys.some((x) => k.toLowerCase().includes(x))); return h ? String(row[h] || '').trim() : ''; };
-  const name = row['Name'] || get('name');
-  const lvl = get('level').toLowerCase();
+export function mapRow(row) {
+  const keys = Object.keys(row);
+  // First header containing any of `want` and none of `avoid`.
+  const pick = (want, avoid = []) => keys.find((k) => { const l = k.toLowerCase(); return want.some((x) => l.includes(x)) && !avoid.some((x) => l.includes(x)); });
+  const get = (want, avoid) => { const h = pick(want, avoid); return h ? String(row[h] ?? '').trim() : ''; };
+  const name = row['Name'] || get(['name'], ['jersey', 'email', 'team']);
+  const lvl = get(['level']).toLowerCase();
   const level = lvl.startsWith('adv') ? 'Advanced' : lvl.startsWith('reg') ? 'Regular' : lvl.startsWith('occ') ? 'Occasional' : lvl ? 'Beginner' : '';
-  const last = get("last year", 'last season');
+  const last = get(['last year', 'last season']);
+  const link = get(['cricheroes'], ['mobile', 'phone', 'number']);
+  const phone = get(['mobile', 'phone']).replace(/\.0$/, '').replace(/\D/g, '');
   return {
-    name: String(name || '').trim(), gender: get('gender') || null, level: level || null, role: get('registering') || null,
-    style: get('batting') || null, last_team: /didn/i.test(last) ? 'Did not play' : last || null, jersey: get('jersey') || null,
-    cricheroes_url: get('cricheroes') || null, email: get('email') || null, phone: get('mobile', 'phone') || null,
-    _mumbai: get('mumbai').toLowerCase(), _available: get('available').toLowerCase()
+    name: String(name || '').trim(), gender: get(['gender']) || null, level: level || null, role: get(['registering']) || null,
+    style: get(['batting', 'bowling style']) || null, last_team: /didn/i.test(last) ? 'Did not play' : last || null,
+    jersey: get(['jersey name', 'name & number', 'name and number']) || null,
+    cricheroes_url: /^https?:/i.test(link) ? link : null, email: get(['email']) || null, phone: phone || null,
+    _mumbai: get(['mumbai']).toLowerCase(), _available: get(['available']).toLowerCase()
   };
 }
 
