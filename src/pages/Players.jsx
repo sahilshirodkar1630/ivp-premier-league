@@ -61,7 +61,11 @@ export default function Players() {
                 if (p.status === 'unsold') { label = 'Second round'; pill = { background: '#FFF4E5', color: '#8A4B00', border: '1px solid transparent' }; }
                 if (team && (p.status === 'sold' || p.status === 'captain')) {
                   const isBlack = team.color.toUpperCase() === '#0A0A0A';
-                  bg = isBlack && theme !== 'dark' ? 'transparent' : mix(isBlack ? '#8A8A8A' : team.color, base, theme === 'dark' ? (team.tone === 'd' && !isBlack ? 0.12 : 0.3) : 0.13);
+                  const isWhite = team.color.toUpperCase() === '#F7F7F5';
+                  // Stronger team tint on each row; black and white teams get a visible grey instead
+                  const tint = isBlack ? (theme === 'dark' ? '#9A9A9A' : '#0A0A0A') : isWhite ? (theme === 'dark' ? '#F7F7F5' : '#9C978B') : team.color;
+                  const amt = theme === 'dark' ? (isBlack ? 0.3 : isWhite ? 0.2 : team.tone === 'd' ? 0.24 : 0.42) : (isBlack ? 0.14 : isWhite ? 0.24 : 0.24);
+                  bg = mix(tint, base, amt);
                   pill = { background: team.color, color: teamText(team), border: team.color.toUpperCase() === '#F7F7F5' || (isBlack && theme === 'dark') ? '1px solid var(--border2)' : '1px solid transparent' };
                   label = p.status === 'captain' ? `Captain · ${team.name}` : team.name;
                 }
