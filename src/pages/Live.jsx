@@ -2,7 +2,7 @@ import { useViewers } from '../lib/presence.jsx';
 import { Link } from 'react-router-dom';
 import { useData } from '../lib/store.jsx';
 import { teamState, blockReason, nextBid, inr, ROUND_NAMES } from '../lib/rules.js';
-import { Logo, ThemeButton, LevelBars, Photo, Loading, ViewerCount } from '../components/ui.jsx';
+import { Logo, ThemeButton, LevelBars, Photo, Loading, ViewerCount, teamText } from '../components/ui.jsx';
 import { TeamCard } from '../components/TeamCard.jsx';
 import { useSoldShowcase, SoldBlock, soldColours } from '../components/SoldStamp.jsx';
 
@@ -21,12 +21,10 @@ export default function Live() {
   const d = useData();
   const sold = useSoldShowcase(d.players || [], d.settings || {}, !d.loading && !!d.settings);
   if (d.loading || !d.settings) return <Loading error={d.error} />;
-  const { settings, teams, players, bids, events } = d;
+  const { settings, teams, players } = d;
   const player = players.find((p) => p.id === settings.current_player_id);
   const leading = teams.find((t) => t.id === settings.leading_team_id);
   const next = nextBid(settings.current_bid, settings.base_price);
-  const myBids = player ? bids.filter((b) => b.player_id === player.id).slice(0, 6) : [];
-  const recent = events.filter((e) => e.type === 'sold' || e.type === 'unsold').slice(0, 4);
   const counts = {
     women: players.filter((p) => p.gender === 'Female' && p.status === 'pool').length,
     main: players.filter((p) => p.status === 'pool').length,
@@ -120,20 +118,9 @@ export default function Live() {
           )}
         </section>
 
-        <aside className="live-side" style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
-          <section className="card" style={{ padding: '18px 22px' }}>
-            <h2 className="lbl" style={{ margin: '0 0 8px' }}>Bid history</h2>
-            {myBids.length ? myBids.map((b, i) => { const t = teams.find((x) => x.id === b.team_id); return (
-              <div key={b.id} style={{ display: 'flex', justifyContent: 'space-between', height: 40, alignItems: 'center', borderTop: '1px solid var(--line)', fontSize: 15, color: i ? 'var(--muted)' : 'var(--ink)' }}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}><span className="dot" style={{ background: t?.color, boxShadow: 'inset 0 0 0 1px var(--border2)' }} />{t?.name}</span><b className="num">{inr(b.amount)}</b>
-              </div>); }) : <p className="muted" style={{ fontSize: 14 }}>No bids yet.</p>}
-          </section>
-          <section className="card" style={{ padding: '18px 22px', flex: 1 }}>
-            <h2 className="lbl" style={{ margin: '0 0 8px' }}>Just sold</h2>
-            {recent.length ? recent.map((e) => <div key={e.id} style={{ padding: '10px 0', borderTop: '1px solid var(--line)', fontSize: 14, fontWeight: 600 }}>{e.summary}</div>) : <p className="muted" style={{ fontSize: 14 }}>Nothing sold yet.</p>}
-          </section>
-        </aside>
       </main>
+
+      <SoldTicker players={players} teams={teams} />
 
       <footer className="live-strip" style={{ '--n': Math.max(teams.length, 1) }}>
         {teams.map((t) => {
@@ -143,5 +130,37 @@ export default function Live() {
         })}
       </footer>
     </div>
+  );
+}
+
+// "Just sold" ticker above the team strip: latest sales scroll left to right, like an IPL auction broadcast.
+function SoldTicker({ players, teams }) {
+  const recent = players
+    .filter((p) => p.status === 'sold' && p.price != null)
+    .sort((a, b) => (b.sold_at || '').localeCompare(a.sold_at || ''))
+    .slice(0, 12);
+  if (!recent.length) return null;
+  const items = recent.map((p) => {
+    const t = teams.find((x) => x.id === p.team_id);
+    return (
+      <span className="tick-item" key={p.id}>
+        <span className="tick-team" style={{ background: t?.color, color: t ? teamText(t) : '#fff' }}>{t?.name}</span>
+        <b>{p.name}</b>
+        <span className="tick-price num">{inr(p.price)}</span>
+        <span className="tick-sep" aria-hidden="true">◆</span>
+      </span>
+    );
+  });
+  const secs = Math.max(30, recent.length * 7);
+  return (
+    <section className="tick" aria-label="Just sold">
+      <span className="tick-label mono">JUST SOLD</span>
+      <div className="tick-window">
+        <div className="tick-track" style={{ animationDuration: secs + 's' }}>
+          <div className="tick-run">{items}</div>
+          <div className="tick-run" aria-hidden="true">{items}</div>
+        </div>
+      </div>
+    </section>
   );
 }

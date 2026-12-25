@@ -187,7 +187,11 @@ def main():
             sell(admin); d = db(admin)
             sold = [p for p in d['players'] if p['status'] == 'sold']; assert len(sold) == 1 and sold[0]['price'] == 10
             assert d['backups'], 'no backup after sale'
-            expect(viewer.get_by_text('sold to Magenta Marvels')).to_be_visible()
+            tick = viewer.get_by_role('region', name='Just sold'); expect(tick).to_be_visible()  # ticker above the team strip
+            expect(tick.locator('.tick-run').first).to_contain_text('Magenta Marvels'); expect(tick.locator('.tick-run').first).to_contain_text('₹10')
+            assert viewer.get_by_text('Bid history').count() == 0, 'bid history column should be gone'
+            x1 = tick.locator('.tick-track').bounding_box()['x']; viewer.wait_for_timeout(1200); x2 = tick.locator('.tick-track').bounding_box()['x']
+            assert x2 > x1, ('ticker should move right', x1, x2)
         _()
 
         @case('TC13b', 'SOLD stamp: middle block turns team colour with name, price and stamp; old sales not replayed on reload')
