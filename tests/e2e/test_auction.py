@@ -411,6 +411,24 @@ def main():
             assert names[:3] == first3, names
         _()
 
+        @case('TC20d', 'Monitor view: Live opens /screen; the Live screen fills any display exactly, without menu buttons or scrolling')
+        def _():
+            viewer.goto(BASE + '/'); viewer.get_by_role('link', name='Monitor').click(); expect(viewer).to_have_url(re.compile('/screen$'))
+            for w, h in [(1920, 1080), (2560, 1440), (1366, 768), (1920, 1200)]:
+                viewer.set_viewport_size({'width': w, 'height': h}); viewer.wait_for_timeout(1200)
+                fr = viewer.frames[1]
+                inner = fr.evaluate('({w: innerWidth, sh: document.documentElement.scrollHeight, h: innerHeight, links: document.querySelectorAll(".live-btns a").length})')
+                assert inner['w'] == 1920 and inner['sh'] <= inner['h'] and inner['links'] == 0, (w, h, inner)
+                box = viewer.locator('iframe').bounding_box()
+                assert abs(box['width'] - w) < 2 or abs(box['height'] - h) < 2, (w, h, box)  # fills the screen edge to edge on one side
+                assert box['x'] >= -1 and box['y'] >= -1 and box['x'] + box['width'] <= w + 1 and box['y'] + box['height'] <= h + 1, (w, h, box)
+                assert viewer.evaluate('document.documentElement.scrollHeight') <= h
+            expect(viewer.get_by_role('toolbar', name='Monitor view')).to_be_visible()
+            viewer.wait_for_timeout(3600); assert viewer.locator('.screen-stage.idle').count() == 1, 'toolbar should hide when idle'
+            viewer.mouse.move(300, 300); expect(viewer.locator('.screen-stage.idle')).to_have_count(0)
+            viewer.set_viewport_size({'width': 1600, 'height': 1000}); viewer.get_by_role('link', name='Exit').click(); expect(viewer).to_have_url(re.compile('/$'))
+        _()
+
         @case('TC21', 'Players page: sold rows get team badge; profile shows Sold to card')
         def _():
             viewer.goto(BASE + '/players'); d = db(viewer)

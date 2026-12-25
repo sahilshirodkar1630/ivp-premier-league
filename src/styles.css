@@ -477,3 +477,51 @@ nav.seg[aria-label="Main"]::-webkit-scrollbar { display: none; }
 .tm-grid { align-items: stretch; }
 .tm-card { display: flex; flex-direction: column; }
 .tm-card .tm-list { flex: 1; }
+
+/* ---------- Monitor view (/screen) ---------- */
+.screen-stage { position: fixed; inset: 0; overflow: hidden; background: var(--bg); }
+.screen-stage.idle, .screen-stage.idle * { cursor: none; }
+.screen-frame { position: absolute; border: 0; transform-origin: 0 0; background: var(--bg); }
+.screen-catch { position: absolute; inset: 0; }
+.screen-tools { position: absolute; right: 16px; bottom: 16px; display: flex; gap: 8px; padding: 8px; border-radius: 14px; background: rgba(20,20,20,.82); box-shadow: 0 10px 30px rgba(0,0,0,.3); transition: opacity .3s, transform .3s; z-index: 2; }
+.screen-stage.idle .screen-tools { opacity: 0; transform: translateY(10px); pointer-events: none; }
+.screen-tools button, .screen-tools a { height: 34px; padding: 0 14px; border-radius: 10px; border: 0; background: rgba(255,255,255,.12); color: #FFFFFF; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; text-decoration: none; }
+.screen-tools button:hover, .screen-tools a:hover { background: rgba(255,255,255,.22); }
+/* Inside the monitor view the Live screen always fills the 1920-wide canvas exactly */
+.live-root.is-embed { height: 100vh; min-height: 0 !important; overflow: hidden; }
+.live-root.is-embed .live-main { min-height: 0; flex: 1 1 0; }
+.live-root.is-embed .live-photo { min-height: 0; }
+.live-root.is-embed .live-player { overflow: hidden; }
+.live-root.is-embed .live-side { min-height: 0; overflow: hidden; }
+/* Monitor view: bigger type for reading across a room (canvas is always 1920 wide) */
+.live-root.is-embed { padding: 28px 44px !important; gap: 22px !important; }
+.live-root.is-embed .live-main { grid-template-columns: 440px minmax(0, 1fr) 400px !important; gap: 22px; }
+.live-root.is-embed .live-head .lbl { font-size: 13px; }
+.live-root.is-embed .live-rounds { font-size: 17px !important; }
+.live-root.is-embed .live-rounds > div { flex: 0 1 190px !important; }
+.live-root.is-embed .live-btns .mono { font-size: 16px !important; padding: 10px 18px !important; }
+.live-root.is-embed .live-player { padding: 34px 40px !important; }
+.live-root.is-embed .live-player .lbl { font-size: 15px; letter-spacing: 1.6px; }
+.live-root.is-embed .live-player h1 { font-size: 96px !important; letter-spacing: -3px !important; }
+.live-root.is-embed .live-player h1 + div { font-size: 20px !important; }
+.live-root.is-embed .live-player .num.pop { font-size: 250px !important; letter-spacing: -9px !important; }
+.live-root.is-embed .live-player [style*="font-size: 24px"] { font-size: 38px !important; }
+.live-root.is-embed .live-player [style*="height: 28px"] { height: 42px !important; width: 14px !important; }
+.live-root.is-embed .live-player .muted { font-size: 20px !important; }
+.live-root.is-embed .live-player .mono { font-size: 15px !important; }
+.live-root.is-embed .live-player [style*="font-size: 13px"] { font-size: 17px !important; }
+.live-root.is-embed .live-side h2 { font-size: 14px; }
+.live-root.is-embed .live-side .card { padding: 22px 26px !important; }
+.live-root.is-embed .live-side .card > div { font-size: 20px !important; }
+.live-root.is-embed .live-side [style*="height: 40px"] { height: 52px !important; }
+.live-root.is-embed .live-strip { gap: 14px; }
+.live-root.is-embed .live-strip > * { min-height: 170px !important; padding: 20px !important; }
+.live-root.is-embed .live-strip [style*="font-size: 14px"] { font-size: 19px !important; }
+.live-root.is-embed .live-strip .num { font-size: 40px !important; }
+.live-root.is-embed .live-strip [style*="font-size: 13px"] { font-size: 16px !important; }
+.live-root.is-embed .sold-name { font-size: 96px; }
+.live-root.is-embed .sold-price { font-size: 230px; }
+.live-root.is-embed .sold-team { font-size: 30px; padding: 14px 22px; }
+.live-root.is-embed .sold-stamp { width: 560px; }
+.live-root.is-embed .live-side p { font-size: 19px !important; }
+.live-root.is-embed .live-main > section:not(.live-player) h1, .live-root.is-embed .live-player h1:only-child { font-size: 80px !important; }

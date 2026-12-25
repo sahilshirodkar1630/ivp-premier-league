@@ -9,6 +9,11 @@ const ThemeCtx = createContext({ theme: 'light', toggle: () => {} });
 export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(() => { try { return localStorage.getItem('ivp-theme') || 'light'; } catch { return 'light'; } });
   useEffect(() => { document.documentElement.dataset.theme = theme; try { localStorage.setItem('ivp-theme', theme); } catch { /* storage unavailable */ } }, [theme]);
+  // Follow theme changes made in another tab or the monitor view's toolbar
+  useEffect(() => {
+    const on = (e) => { if (e.key === 'ivp-theme' && (e.newValue === 'light' || e.newValue === 'dark')) setTheme(e.newValue); };
+    window.addEventListener('storage', on); return () => window.removeEventListener('storage', on);
+  }, []);
   const toggle = useCallback(() => setTheme((t) => (t === 'light' ? 'dark' : 'light')), []);
   return <ThemeCtx.Provider value={{ theme, toggle }}>{children}</ThemeCtx.Provider>;
 }

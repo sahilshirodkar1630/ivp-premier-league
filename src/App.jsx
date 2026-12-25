@@ -7,6 +7,7 @@ import Teams from './pages/Teams.jsx';
 import Players from './pages/Players.jsx';
 import Schedule from './pages/Schedule.jsx';
 import Rules from './pages/Rules.jsx';
+import Screen from './pages/Screen.jsx';
 import { ViewersProvider } from './lib/presence.jsx';
 import Profile from './pages/Profile.jsx';
 import Login from './pages/Login.jsx';
@@ -37,6 +38,7 @@ export default function App() {
             <Route path="/players/:id" element={<Profile />} />
             <Route path="/schedule" element={<Schedule />} />
             <Route path="/rules" element={<Rules />} />
+            <Route path="/screen" element={<Screen />} />
             <Route path="/admin/login" element={<Login />} />
             <Route path="/admin" element={<AdminOnly><Control /></AdminOnly>} />
             <Route path="/admin/players" element={<AdminOnly><ManagePlayers /></AdminOnly>} />

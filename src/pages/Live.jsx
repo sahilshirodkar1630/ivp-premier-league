@@ -16,6 +16,7 @@ function statLine(s) {
 }
 
 export default function Live() {
+  const embed = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('embed') === '1';
   const viewers = useViewers();
   const d = useData();
   const sold = useSoldShowcase(d.players || [], d.settings || {}, !d.loading && !!d.settings);
@@ -36,7 +37,7 @@ export default function Live() {
   const line = statLine(player?.stats);
 
   return (
-    <div className="live-root" style={{ minHeight: '100vh', padding: '24px clamp(16px, 3vw, 48px)', display: 'flex', flexDirection: 'column', gap: 20 }}>
+    <div className={'live-root' + (embed ? ' is-embed' : '')} style={{ minHeight: '100vh', padding: '24px clamp(16px, 3vw, 48px)', display: 'flex', flexDirection: 'column', gap: 20 }}>
       <header className="live-head" style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center', justifyContent: 'space-between' }}>
         <div className="live-brand" style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
           <Logo height={44} />
@@ -53,11 +54,14 @@ export default function Live() {
         </nav>
         <div className="live-btns" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
           <span className="mono" style={{ display: 'inline-flex', gap: 8, alignItems: 'center', padding: '8px 14px', borderRadius: 999, border: '1px solid var(--border)', background: 'var(--card)', fontSize: 13, fontWeight: 700 }}><span className="dot" style={{ background: 'var(--live)' }} />LIVE{viewers != null && <ViewerCount n={viewers} />}</span>
+          {!embed && <>
           <Link className="btn" style={{ height: 36 }} to="/teams">Teams</Link>
           <Link className="btn" style={{ height: 36 }} to="/players">Players</Link>
           <Link className="btn" style={{ height: 36 }} to="/schedule">Schedule</Link>
           <Link className="btn" style={{ height: 36 }} to="/rules">Rules</Link>
+          <Link className="btn" style={{ height: 36 }} to="/screen" title="Full-screen view for a monitor, TV or projector">Monitor</Link>
           <ThemeButton />
+          </>}
         </div>
       </header>
 
