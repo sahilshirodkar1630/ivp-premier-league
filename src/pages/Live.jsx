@@ -36,9 +36,9 @@ export default function Live() {
   const line = statLine(player?.stats);
 
   return (
-    <div style={{ minHeight: '100vh', padding: '24px clamp(16px, 3vw, 48px)', display: 'flex', flexDirection: 'column', gap: 20 }}>
-      <header style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center', justifyContent: 'space-between' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+    <div className="live-root" style={{ minHeight: '100vh', padding: '24px clamp(16px, 3vw, 48px)', display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <header className="live-head" style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center', justifyContent: 'space-between' }}>
+        <div className="live-brand" style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
           <Logo height={44} />
           <div><div style={{ fontSize: 22, fontWeight: 700 }}>Indus Premier League</div><div className="lbl">Mumbai 2027 · Player auction</div></div>
         </div>
@@ -51,7 +51,7 @@ export default function Live() {
             </div>
           ))}
         </nav>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+        <div className="live-btns" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
           <span className="mono" style={{ display: 'inline-flex', gap: 8, alignItems: 'center', padding: '8px 14px', borderRadius: 999, border: '1px solid var(--border)', background: 'var(--card)', fontSize: 13, fontWeight: 700 }}><span className="dot" style={{ background: 'var(--live)' }} />LIVE{viewers != null && <ViewerCount n={viewers} />}</span>
           <Link className="btn" style={{ height: 36 }} to="/teams">Teams</Link>
           <Link className="btn" style={{ height: 36 }} to="/players">Players</Link>
@@ -75,7 +75,7 @@ export default function Live() {
             <>
               <div>
                 <div className="lbl">{[player.role, player.style, player.gender].filter(Boolean).join(' · ')}</div>
-                <h1 className="pop" key={player.id} style={{ margin: '10px 0 0', fontSize: 'clamp(36px, 4.4vw, 64px)', fontWeight: 700, letterSpacing: -1.8, lineHeight: 1 }}>{player.name}</h1>
+                <h1 className="pop" key={player.id} style={{ margin: '10px 0 0', fontSize: 'clamp(30px, min(4.4vw, 7.5vh), 64px)', fontWeight: 700, letterSpacing: -1.8, lineHeight: 1 }}>{player.name}</h1>
                 <div style={{ marginTop: 16, display: 'flex', flexWrap: 'wrap', gap: '8px 28px', fontSize: 15 }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}><span className="muted">Level</span><LevelBars level={player.level} /><b>{player.level || '—'}</b></span>
                   <span><span className="muted">Last season</span> <b>{player.last_team || '—'}</b></span>
@@ -85,7 +85,7 @@ export default function Live() {
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16, borderTop: '1px solid var(--border)', paddingTop: 20 }}>
                 <div>
                   <div className="lbl">Current bid</div>
-                  <div className="num pop" key={settings.current_bid ?? 'none'} style={{ fontSize: 'clamp(80px, 10vw, 160px)', fontWeight: 600, letterSpacing: -5, lineHeight: 1 }}>{settings.current_bid == null ? inr(settings.base_price) : inr(settings.current_bid)}</div>
+                  <div className="num pop" key={settings.current_bid ?? 'none'} style={{ fontSize: 'clamp(64px, min(10vw, 16vh), 160px)', fontWeight: 600, letterSpacing: -5, lineHeight: 1 }}>{settings.current_bid == null ? inr(settings.base_price) : inr(settings.current_bid)}</div>
                 </div>
                 <div style={{ textAlign: 'right', paddingBottom: 12 }}>
                   {leading ? (
