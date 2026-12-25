@@ -338,14 +338,56 @@ def main():
             wait_state(admin, lambda d: d['settings'][0]['squad_size'] == 8, 'squad not restored')
         _()
 
-        @case('TC20', 'Teams page: stats tiles, colours and squads are correct')
+        @case('TC20', 'Teams page: hero blocks show league highs; team cards in team colour with squad rows, open slots and match times')
         def _():
             viewer.goto(BASE + '/teams'); d = db(viewer)
-            sold = [p for p in d['players'] if p['status'] == 'sold']
+            sold = [p for p in d['players'] if p['status'] == 'sold' and p['price'] is not None]
             top_m = max((p for p in sold if p['gender'] == 'Male'), key=lambda p: p['price'])
-            expect(viewer.get_by_text(f"{top_m['name']} ·")).to_be_visible()
-            expect(viewer.get_by_text('Highest buy · women')).to_be_visible()
-            expect(viewer.locator('section', has_text='Magenta Marvels').first).to_have_css('background-color', 'rgb(194, 24, 91)')
+            expect(viewer.get_by_role('heading', level=1)).to_contain_text('Eight teams')
+            hi = viewer.locator('.tm-high > div').first
+            expect(hi).to_contain_text('Highest buy · men'); expect(hi.locator('.tm-hv')).to_have_text(f"₹{top_m['price']}"); expect(hi).to_contain_text(top_m['name'])
+            assert viewer.locator('.tm-high > div').count() == 4
+            assert viewer.locator('.tm-track button').count() == 8
+            assert viewer.locator('.js-glow').count() == 1 and viewer.locator('.tm-glow').count() == 0, 'no team picked: plain black with blue glow'
+            mm = viewer.locator('section.tm-card', has_text='Magenta Marvels').first
+            expect(mm).to_have_css('background-color', 'rgb(194, 24, 91)')
+            t = next(x for x in d['teams'] if x['name'] == 'Magenta Marvels')
+            held = len([p for p in d['players'] if p['team_id'] == t['id'] and p['status'] in ('sold', 'captain')])
+            assert mm.locator('.tm-list a.tm-row').count() == held, (mm.locator('.tm-list a.tm-row').count(), held)
+            assert mm.locator('.tm-open').count() == d['settings'][0]['squad_size'] - held
+            expect(mm.locator('.tm-squad')).to_have_text(f"{held}/{d['settings'][0]['squad_size']}")
+            assert mm.locator('.tm-times span').count() == 4, 'Magenta should list its 4 group matches'
+        _()
+
+        @case('TC20b', 'Teams page: clicking a team switches header and blocks to that team; click again or All teams resets')
+        def _():
+            d = db(viewer); t = next(x for x in d['teams'] if x['name'] == 'Magenta Marvels')
+            mine = [p for p in d['players'] if p['team_id'] == t['id'] and p['status'] == 'sold' and p['price'] is not None]
+            spent = sum(p['price'] for p in mine)
+            tile = viewer.locator('.tm-track button', has_text='Magenta'); tile.click()
+            expect(tile).to_have_attribute('aria-pressed', 'true')
+            expect(viewer.get_by_role('heading', level=1)).to_contain_text('Magenta Marvels.')
+            expect(viewer.get_by_role('heading', level=1)).to_contain_text('Captain')
+            blocks = viewer.locator('.tm-high > div')
+            expect(blocks.nth(2)).to_contain_text('Total spent'); expect(blocks.nth(2).locator('.tm-hv')).to_have_text(f'₹{spent:,}'.replace(',', ','))
+            expect(blocks.nth(3)).to_contain_text('Purse left')
+            if mine:
+                topm = max(mine, key=lambda p: p['price'])
+                expect(viewer.locator('.tm-high')).to_contain_text(topm['name'])
+            assert viewer.locator('.tm-glow').count() == 1, 'team picked: team-colour glow'
+            assert viewer.locator('.tm-track button.off').count() == 7
+            # switching straight to another team
+            viewer.locator('.tm-track button', has_text='Bleed Blue').click()
+            expect(viewer.get_by_role('heading', level=1)).to_contain_text('Bleed Blue.'); expect(tile).to_have_attribute('aria-pressed', 'false')
+            # All teams resets
+            viewer.get_by_role('button', name='All teams').click()
+            expect(viewer.get_by_role('heading', level=1)).to_contain_text('Eight teams'); assert viewer.locator('.tm-track button.off').count() == 0
+            # clicking the selected tile again also resets
+            tile.click(); tile.click(); expect(viewer.get_by_role('heading', level=1)).to_contain_text('Eight teams')
+            # See the squad jumps to the card
+            tile.click(); viewer.get_by_role('link', name='See the squad ↓').click(); viewer.wait_for_timeout(500)
+            assert viewer.evaluate("location.hash") == '#team-2', viewer.evaluate('location.hash')
+            tile.click()
         _()
 
         @case('TC21', 'Players page: sold rows get team badge; profile shows Sold to card')
