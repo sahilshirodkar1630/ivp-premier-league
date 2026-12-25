@@ -54,7 +54,7 @@ export default function Login() {
             <input id="pw" type={show ? 'text' : 'password'} autoComplete="current-password" value={pw} onChange={(e) => { setPw(e.target.value); setErr(''); }} style={{ flex: 1, minWidth: 0, border: 0, outline: 0, background: 'transparent', fontSize: 16 }} aria-describedby="pw-msg" />
             <button type="button" className="btn" style={{ height: 40 }} onClick={() => setShow((s) => !s)}>{show ? 'Hide' : 'Show'}</button>
           </div>
-          <p id="pw-msg" aria-live="polite" style={{ margin: 0, fontSize: 13, color: err ? 'var(--warn)' : 'var(--muted)' }}>{err || (DEMO ? 'Demo mode: the password is demo1234.' : 'Don’t try to sign in if you are not the Organizer. I’m watching you 👀')}</p>
+          <p id="pw-msg" aria-live="polite" style={{ margin: 0, fontSize: 13, color: err ? 'var(--warn)' : 'var(--muted)' }}>{err || (DEMO ? 'Demo mode: the password is demo1234.' : <>Don’t try to sign in if you are not Sahil or Omkar.<br />I’m watching you 👀</>)}</p>
           <button type="submit" className="btn primary" style={{ marginTop: 14, height: 52, fontSize: 16 }} disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
         </form>
         <div className="muted" style={{ marginTop: 32, paddingTop: 24, borderTop: '1px solid var(--line)', fontSize: 14 }}>
