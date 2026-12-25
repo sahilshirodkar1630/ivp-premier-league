@@ -261,9 +261,9 @@ def main():
                 admin.evaluate(put, [pl['id'], None, None, 'pool']); expect(stamp).to_have_count(0)
             pl = pool.pop(); admin.evaluate(put, [pl['id'], team('Purple Rockstars'), None, 'sold'])
             expect(viewer.locator('.sold-price')).to_have_text('—')
-            viewer.get_by_role('button', name='Switch light or black theme').click(); viewer.wait_for_timeout(400)
+            viewer.get_by_role('button', name='Switch light or dark theme').click(); viewer.wait_for_timeout(400)
             viewer.screenshot(path='/tmp/tc14c-black.png')
-            viewer.get_by_role('button', name='Switch light or black theme').click()
+            viewer.get_by_role('button', name='Switch light or dark theme').click()
             viewer.set_viewport_size({'width': 390, 'height': 844}); viewer.wait_for_timeout(500)
             assert viewer.evaluate('document.documentElement.scrollWidth') <= 392, 'sold block wider than the phone'
             box = stamp.bounding_box(); blk = viewer.locator('.live-player.is-sold').bounding_box()
@@ -411,9 +411,9 @@ def main():
             assert names[:3] == first3, names
         _()
 
-        @case('TC20d', 'Monitor view: Live opens /screen; the Live screen fills any display exactly, without menu buttons or scrolling')
+        @case('TC20d', 'Monitor view at /screen: the Live screen fills any display exactly, without menu buttons or scrolling')
         def _():
-            viewer.goto(BASE + '/'); viewer.get_by_role('link', name='Monitor').click(); expect(viewer).to_have_url(re.compile('/screen$'))
+            viewer.goto(BASE + '/'); expect(viewer.get_by_role('link', name='Monitor')).to_have_count(0); viewer.goto(BASE + '/screen')
             for w, h in [(1920, 1080), (2560, 1440), (1366, 768), (1920, 1200)]:
                 viewer.set_viewport_size({'width': w, 'height': h}); viewer.wait_for_timeout(1200)
                 fr = viewer.frames[1]
@@ -502,12 +502,17 @@ def main():
             a.close()
         _()
 
-        @case('TC23', 'Black/light theme toggle switches and is remembered after reload')
+        @case('TC23', 'Dark/light theme toggle switches and is remembered; menus read Schedule, Teams, Players, Rules')
         def _():
-            viewer.goto(BASE + '/teams'); viewer.get_by_role('button', name='Switch light or black theme').click()
+            viewer.goto(BASE + '/'); viewer.wait_for_timeout(400)
+            links = viewer.locator('.live-btns a').all_inner_texts(); assert links == ['Schedule', 'Teams', 'Players', 'Rules'], links
+            viewer.goto(BASE + '/teams')
+            nav = [t.split('\n')[0].strip() for t in viewer.locator('nav[aria-label="Main"] a').all_inner_texts()]; assert nav == ['Live', 'Schedule', 'Teams', 'Players', 'Rules'], nav
+            expect(viewer.get_by_role('button', name='Switch light or dark theme')).to_have_text('Dark')
+            viewer.get_by_role('button', name='Switch light or dark theme').click(); expect(viewer.get_by_role('button', name='Switch light or dark theme')).to_have_text('Light')
             expect(viewer.locator('html')).to_have_attribute('data-theme', 'dark'); viewer.reload()
             expect(viewer.locator('html')).to_have_attribute('data-theme', 'dark')
-            viewer.get_by_role('button', name='Switch light or black theme').click(); expect(viewer.locator('html')).to_have_attribute('data-theme', 'light')
+            viewer.get_by_role('button', name='Switch light or dark theme').click(); expect(viewer.locator('html')).to_have_attribute('data-theme', 'light')
         _()
 
         backup_path = os.path.join(tempfile.gettempdir(), 'ivp-e2e-backup.json')

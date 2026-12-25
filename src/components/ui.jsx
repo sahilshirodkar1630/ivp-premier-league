@@ -26,7 +26,7 @@ export function Logo({ height = 36 }) {
 
 export function ThemeButton() {
   const { theme, toggle } = useTheme();
-  return <button type="button" className="btn" style={{ height: 36 }} onClick={toggle} aria-label="Switch light or black theme">{theme === 'dark' ? 'Light' : 'Black'}</button>;
+  return <button type="button" className="btn" style={{ height: 36 }} onClick={toggle} aria-label="Switch light or dark theme">{theme === 'dark' ? 'Light' : 'Dark'}</button>;
 }
 
 // ---------- Header ----------
@@ -35,7 +35,7 @@ export function Header({ admin = false }) {
   const viewers = useViewers();
   const links = admin
     ? [['/admin', 'Auction control'], ['/admin/players', 'Players'], ['/admin/settings', 'Teams & settings']]
-    : [['/', 'Live'], ['/teams', 'Teams'], ['/players', 'Players'], ['/schedule', 'Schedule'], ['/rules', 'Rules']];
+    : [['/', 'Live'], ['/schedule', 'Schedule'], ['/teams', 'Teams'], ['/players', 'Players'], ['/rules', 'Rules']];
   return (
     <header style={{ background: 'var(--card)', borderBottom: '1px solid var(--border)' }}>
       <div style={{ maxWidth: 1376, margin: '0 auto', padding: '12px 32px', display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'center', justifyContent: 'space-between' }}>

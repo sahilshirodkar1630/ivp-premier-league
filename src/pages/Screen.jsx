@@ -55,7 +55,7 @@ export default function Screen() {
       <div className="screen-catch" onMouseMove={wake} />
       <div className="screen-tools" role="toolbar" aria-label="Monitor view">
         <button type="button" onClick={goFull}>{full ? 'Exit full screen' : 'Full screen'}</button>
-        <button type="button" onClick={toggle}>{theme === 'dark' ? 'Light' : 'Black'}</button>
+        <button type="button" onClick={toggle}>{theme === 'dark' ? 'Light' : 'Dark'}</button>
         <Link to="/">Exit</Link>
       </div>
     </div>

@@ -55,11 +55,10 @@ export default function Live() {
         <div className="live-btns" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
           <span className="mono" style={{ display: 'inline-flex', gap: 8, alignItems: 'center', padding: '8px 14px', borderRadius: 999, border: '1px solid var(--border)', background: 'var(--card)', fontSize: 13, fontWeight: 700 }}><span className="dot" style={{ background: 'var(--live)' }} />LIVE{viewers != null && <ViewerCount n={viewers} />}</span>
           {!embed && <>
+          <Link className="btn" style={{ height: 36 }} to="/schedule">Schedule</Link>
           <Link className="btn" style={{ height: 36 }} to="/teams">Teams</Link>
           <Link className="btn" style={{ height: 36 }} to="/players">Players</Link>
-          <Link className="btn" style={{ height: 36 }} to="/schedule">Schedule</Link>
           <Link className="btn" style={{ height: 36 }} to="/rules">Rules</Link>
-          <Link className="btn" style={{ height: 36 }} to="/screen" title="Full-screen view for a monitor, TV or projector">Monitor</Link>
           <ThemeButton />
           </>}
         </div>
