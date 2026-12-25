@@ -4,6 +4,13 @@ import { supabase, configured } from './supabase.js';
 export const Ctx = createContext(null);
 const TABLES = ['settings', 'teams', 'players', 'bids', 'events'];
 
+// Teams always show Bleed Blue first, Red Devils second, Golden third, then the rest in their usual order.
+const FIRST = [/\bblue\b/i, /\bred\b/i, /\bgold/i];
+const rank = (name) => { const i = FIRST.findIndex((r) => r.test(name || '')); return i < 0 ? FIRST.length : i; };
+export function orderTeams(list) {
+  return [...(list || [])].map((t, i) => ({ t, i })).sort((a, b) => rank(a.t.name) - rank(b.t.name) || a.i - b.i).map((x) => x.t);
+}
+
 async function fetchTable(t) {
   let q = supabase.from(t).select('*');
   if (t === 'teams') q = q.order('sort');
@@ -12,6 +19,7 @@ async function fetchTable(t) {
   if (t === 'events') q = q.order('id', { ascending: false }).limit(200);
   const { data, error } = await q;
   if (error) throw error;
+  if (t === 'teams') return orderTeams(data);
   return t === 'settings' ? data[0] : data;
 }
 

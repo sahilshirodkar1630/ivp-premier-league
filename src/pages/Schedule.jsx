@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Header } from '../components/ui.jsx';
+import { orderTeams } from '../lib/store.jsx';
 import { VENUE, mapsEmbed, mapsDirections, mapsOpen, SCHEDULE_TEAMS, SLOTS, STAGES, AWARDS, PODIUM } from '../lib/schedule.js';
 
 const team = (n) => SCHEDULE_TEAMS.find((t) => t.no === n);
@@ -168,7 +169,7 @@ export default function Schedule() {
         <section className="card js-picker" aria-label="Pick your team">
           <div className="js-pickhead"><h2>Which team are you in?</h2><span className="muted">Pick one and your matches light up through the day. We remember it on this device.</span></div>
           <div className="js-pickgrid" role="radiogroup" aria-label="Your team">
-            {[{ no: 0, name: 'All teams', color: 'var(--card)', ink: 'var(--ink)' }, ...SCHEDULE_TEAMS].map((t) => {
+            {[{ no: 0, name: 'All teams', color: 'var(--card)', ink: 'var(--ink)' }, ...orderTeams(SCHEDULE_TEAMS)].map((t) => {
               const on = pick === t.no;
               return (
                 <button key={t.no} type="button" role="radio" aria-checked={on} onClick={() => setPick(t.no)} className={`js-pick${on ? ' on' : ''}`}

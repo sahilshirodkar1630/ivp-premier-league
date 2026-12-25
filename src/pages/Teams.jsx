@@ -99,7 +99,7 @@ export default function Teams() {
   const toCome = players.filter((p) => p.status === 'pool' || p.status === 'live').length;
   const unsold = players.filter((p) => p.status === 'unsold').length;
   const purseLeft = states.reduce((s, x) => s + x.st.purse, 0);
-  const ordered = [...states].sort((a, b) => (a.sched?.no || 99) - (b.sched?.no || 99));
+  const ordered = states; // already in the site-wide team order
 
   const teamOf = (id) => teams.find((t) => t.id === id);
   const ini = (n) => (n || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();

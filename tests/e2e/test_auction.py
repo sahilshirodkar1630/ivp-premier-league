@@ -235,7 +235,11 @@ def main():
             shown = [blk.locator('.sold-name').inner_text()]
             for _i in range(6):
                 if not viewer.locator('.sold-more').count(): break
-                blk.click(); expect(blk.locator('.sold-name')).not_to_have_text(shown[-1]); shown.append(blk.locator('.sold-name').inner_text())
+                viewer.wait_for_timeout(500)
+                for _t in range(3):
+                    blk.click(); viewer.wait_for_timeout(400)
+                    if blk.locator('.sold-name').inner_text() != shown[-1]: break
+                expect(blk.locator('.sold-name')).not_to_have_text(shown[-1]); shown.append(blk.locator('.sold-name').inner_text())
             assert shown == names[:3], (shown, names)
             admin.evaluate(mark, [ids[:3], tid, 'pool']); viewer.wait_for_timeout(400)
             expect(blk).to_have_count(0)
@@ -388,6 +392,23 @@ def main():
             tile.click(); viewer.get_by_role('link', name='See the squad ↓').click(); viewer.wait_for_timeout(500)
             assert viewer.evaluate("location.hash") == '#team-2', viewer.evaluate('location.hash')
             tile.click()
+        _()
+
+        @case('TC20c', 'Team order everywhere: Bleed Blue first, Red Devils second, Golden third, then the rest')
+        def _():
+            first3 = ['Bleed Blue', 'Red Devils', 'Golden Reincarnations']
+            viewer.goto(BASE + '/teams'); viewer.wait_for_timeout(500)
+            cards = viewer.locator('.tm-card h2').all_inner_texts(); assert cards[:3] == first3, cards
+            tiles = viewer.locator('.tm-track .tm-tname').all_inner_texts(); assert tiles[:3] == ['Bleed Blue', 'Red Devils', 'Golden'], tiles
+            viewer.goto(BASE + '/'); viewer.wait_for_timeout(500)
+            strip = viewer.locator('.live-strip > *').evaluate_all('els => els.map(e => e.querySelector("span span").innerText)'); assert strip[:3] == first3, strip
+            viewer.goto(BASE + '/schedule'); viewer.wait_for_timeout(300)
+            picks = viewer.get_by_role('radio').all_inner_texts(); assert [p.split('\n')[-1] for p in picks[1:4]] == first3, picks
+            admin.goto(BASE + '/admin'); admin.wait_for_timeout(600)
+            tn = [t['name'] for t in db(admin)['teams']]
+            seen = admin.evaluate('(tn) => { const out = []; document.querySelectorAll("body span, body div, body option").forEach(e => { const t = (e.childElementCount === 0 ? e.textContent : "").trim(); if (tn.includes(t) && !out.includes(t)) out.push(t); }); return out; }', tn)
+            names = seen
+            assert names[:3] == first3, names
         _()
 
         @case('TC21', 'Players page: sold rows get team badge; profile shows Sold to card')
