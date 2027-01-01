@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Header } from '../components/ui.jsx';
+import { Header, Disclaimer2026 } from '../components/ui.jsx';
 import { orderTeams } from '../lib/store.jsx';
 import { VENUE, mapsEmbed, mapsDirections, mapsOpen, SCHEDULE_TEAMS, SLOTS, STAGES, AWARDS, PODIUM } from '../lib/schedule.js';
 
@@ -230,6 +230,7 @@ export default function Schedule() {
             </li>
           ))}
         </ol>
+        <Disclaimer2026 />
       </main>
     </>
   );

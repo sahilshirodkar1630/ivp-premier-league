@@ -519,6 +519,19 @@ def main():
             viewer.get_by_role('button', name='Switch light or dark theme').click(); expect(viewer.locator('html')).to_have_attribute('data-theme', 'light')
         _()
 
+        @case('TC23b', 'Schedule and Teams show a fixed moving 2026 note strip; other pages do not')
+        def _():
+            for path in ['/schedule', '/teams']:
+                viewer.goto(BASE + path); d = viewer.get_by_role('note', name='Disclaimer')
+                for txt in ['IVP Premier League 2026', '23rd January 2027', 'Sahil Shirodkar', 'Omkar Naik']: expect(d).to_contain_text(txt)
+                assert viewer.evaluate("getComputedStyle(document.querySelector('.note-tick')).position") == 'fixed'
+                y1 = d.bounding_box()['y']; viewer.mouse.wheel(0, 1500); viewer.wait_for_timeout(400); assert abs(d.bounding_box()['y'] - y1) < 2, 'strip moved with scroll'
+                x1 = viewer.locator('.note-tick .tick-track').bounding_box()['x']; viewer.wait_for_timeout(700)
+                assert viewer.locator('.note-tick .tick-track').bounding_box()['x'] != x1, 'strip not moving'
+            for path in ['/', '/players', '/rules']:
+                viewer.goto(BASE + path); viewer.wait_for_timeout(300); assert viewer.locator('.note-tick').count() == 0, path
+        _()
+
         backup_path = os.path.join(tempfile.gettempdir(), 'ivp-e2e-backup.json')
 
         @case('TC24', 'Download backup contains all players, teams and bids')

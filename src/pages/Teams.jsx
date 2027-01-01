@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useData } from '../lib/store.jsx';
 import { teamState, inr } from '../lib/rules.js';
-import { Header, Loading, LevelBars, useTheme, teamText, teamSoft, teamFaint, teamBorder } from '../components/ui.jsx';
+import { Header, Loading, LevelBars, useTheme, teamText, teamSoft, teamFaint, teamBorder, Disclaimer2026 } from '../components/ui.jsx';
 import { SCHEDULE_TEAMS, SLOTS } from '../lib/schedule.js';
 
 const norm = (s) => (s || '').toLowerCase().replace(/[^a-z]/g, '');
@@ -188,6 +188,7 @@ export default function Teams() {
         <div className="tm-grid">
           {ordered.map(({ t, st, sched }) => <TeamCard key={t.id} t={t} st={st} settings={settings} sched={sched} theme={theme} />)}
         </div>
+        <Disclaimer2026 />
       </main>
     </>
   );

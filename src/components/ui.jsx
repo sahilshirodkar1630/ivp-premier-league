@@ -121,3 +121,30 @@ export function SetupNotice() {
 export function Loading({ error }) {
   return <div className="wrap"><p className="muted">{error ? 'Could not load data: ' + error : 'Loading…'}</p></div>;
 }
+
+export function Disclaimer2026() {
+  const msg = (
+    <>
+      <span className="tick-item">
+        <span>The schedule and teams shown here are from <b>IVP Premier League 2026</b>. This year’s schedule and teams will be updated after the auction on <b className="note-date">23rd January 2027</b>.</span>
+        <span className="tick-sep" aria-hidden="true">◆</span>
+      </span>
+      <span className="tick-item">
+        <span>Please reach out to <b>Sahil Shirodkar</b> or <b>Omkar Naik</b> for any suggestions or questions.</span>
+        <span className="tick-sep" aria-hidden="true">◆</span>
+      </span>
+    </>
+  );
+  const run = <>{msg}{msg}</>;
+  return (
+    <aside className="tick note-tick" role="note" aria-label="Disclaimer">
+      <span className="tick-label note-label mono">PLEASE NOTE</span>
+      <div className="tick-window">
+        <div className="tick-track" style={{ animationDuration: '90s' }}>
+          <div className="tick-run">{run}</div>
+          <div className="tick-run" aria-hidden="true">{run}</div>
+        </div>
+      </div>
+    </aside>
+  );
+}
